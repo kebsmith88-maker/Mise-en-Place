@@ -1,0 +1,3722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Mise en Place — Mobile Meal Planner</title>
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#466348" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        sage: {
+          50: '#f4f7f4',
+          100: '#e4ece4',
+          200: '#c7d8c7',
+          500: '#5a7d5c',
+          600: '#466348',
+          700: '#384f3a',
+        },
+        terracotta: {
+          50: '#fdf5f2',
+          100: '#fae8e1',
+          500: '#d46a4e',
+          600: '#b85338',
+        },
+        amberwarm: {
+          50: '#fffbeb',
+          100: '#fef3c7',
+          500: '#d97706',
+          700: '#b45309',
+        }
+      }
+    }
+  }
+};
+</script>
+<style>
+body {
+  -webkit-tap-highlight-color: transparent;
+  background-color: #faf9f6;
+  color: #1f2937;
+}
+body.modal-open {
+  overflow: hidden;
+  touch-action: none;
+}
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+</style>
+</head>
+<body class="min-h-screen flex flex-col max-w-md mx-auto bg-[#faf9f6] shadow-xl border-x border-stone-200">
+
+<!-- Top App Bar + Section Tabs -->
+<div class="sticky top-0 z-30 bg-[#faf9f6]/95 backdrop-blur border-b border-stone-200">
+  <header class="px-4 pt-3 pb-2 flex items-center justify-between gap-2">
+    <div class="min-w-0">
+      <h1 class="text-lg font-bold tracking-tight text-stone-900 flex items-center gap-2">
+        <span class="inline-block w-2.5 h-2.5 rounded-full bg-sage-600 shrink-0"></span>
+        Mise en Place
+      </h1>
+      <p id="headerSubtitle" class="text-xs text-stone-500 truncate">Loading your meal pool...</p>
+    </div>
+    <button
+      type="button"
+      id="quickAddBtn"
+      class="bg-sage-600 hover:bg-sage-700 active:scale-95 transition text-white text-xs font-semibold px-3.5 py-2 rounded-full shadow-sm flex items-center gap-1.5 shrink-0"
+    >
+      <span class="text-base leading-none">+</span> Add Meal
+    </button>
+  </header>
+  <nav aria-label="Sections" class="grid grid-cols-4 gap-1 px-2 pb-1.5">
+    <button type="button" data-tab="calendar" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-sage-700 bg-sage-50 font-semibold text-[11px] transition">
+      <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+      </svg>
+      Calendar
+    </button>
+    <button type="button" data-tab="pool" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-stone-500 hover:text-stone-800 font-medium text-[11px] transition">
+      <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+      </svg>
+      Meals
+    </button>
+    <button type="button" data-tab="pantry" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-stone-500 hover:text-stone-800 font-medium text-[11px] transition">
+      <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+      </svg>
+      Pantry
+    </button>
+    <button type="button" data-tab="data" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-stone-500 hover:text-stone-800 font-medium text-[11px] transition">
+      <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"/>
+      </svg>
+      Data
+    </button>
+  </nav>
+</div>
+
+<!-- Priority Unclaimed Expiring Banner -->
+<div id="priorityBanner" class="hidden mx-4 mt-3 p-3 rounded-xl bg-amberwarm-50 border border-amberwarm-500/30 space-y-2"></div>
+
+<!-- Main Content Area -->
+<main id="appContent" class="flex-1 overflow-y-auto px-4 pt-3 pb-24 space-y-4"></main>
+
+<!-- Accessible Toast Notification Banner -->
+<div
+  id="toastContainer"
+  aria-live="polite"
+  aria-atomic="true"
+  class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[70] w-full max-w-xs px-4 pointer-events-none flex flex-col items-center gap-2"
+></div>
+
+<!-- Add / Edit Meal Modal -->
+<div id="mealModal" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-0 sm:p-4">
+  <div class="bg-white w-full max-w-md max-h-[90dvh] rounded-t-3xl sm:rounded-3xl flex flex-col shadow-2xl overflow-hidden">
+    <div class="px-5 pt-4 pb-3 border-b border-stone-100 flex items-center justify-between shrink-0">
+      <h2 id="modalTitle" class="text-base font-bold text-stone-900">Add Meal</h2>
+      <button type="button" id="closeModalBtn" class="w-8 h-8 rounded-full bg-stone-100 text-stone-600 flex items-center justify-center text-sm font-bold">✕</button>
+    </div>
+
+    <form id="mealForm" class="p-5 overflow-y-auto space-y-4 flex-1">
+      <input type="hidden" id="mealIdInput" />
+
+      <div>
+        <label class="block text-xs font-semibold text-stone-700 mb-1">Meal Name *</label>
+        <input
+          type="text"
+          id="mealNameInput"
+          required
+          placeholder="e.g., Lemon Herb Salmon & Greens"
+          class="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm focus:outline-none focus:border-sage-600"
+        />
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-xs font-semibold text-stone-700 mb-1">Manual Pool</label>
+          <select id="mealPoolSelect" class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm focus:outline-none focus:border-sage-600">
+            <option value="cookbook">Cookbook</option>
+            <option value="active">Active Rotation</option>
+            <option value="planning">Planning / Shopping</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-stone-700 mb-1">Exact Match?</label>
+          <select id="mealExactMatchSelect" class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm focus:outline-none focus:border-sage-600">
+            <option value="false">No (Allow Swaps)</option>
+            <option value="true">Yes (Exact Only)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Effort & Meal Tags -->
+      <div class="p-3.5 rounded-2xl bg-stone-50 border border-stone-200 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-stone-700">Prep, Effort & Seasonal Tags</span>
+          <span class="text-[11px] text-stone-400">Tap to toggle</span>
+        </div>
+        <div id="mealTagChips" class="flex flex-wrap gap-1.5"></div>
+        <input
+          type="text"
+          id="mealCustomTagsInput"
+          placeholder="Custom tags (comma-separated, e.g. 20-min, grill)"
+          class="w-full rounded-xl border border-stone-300 bg-white px-3 py-1.5 text-xs focus:outline-none focus:border-sage-600"
+        />
+      </div>
+
+      <!-- Structured Ingredients + Quick-Pick Pantry Chips -->
+      <div class="p-3.5 rounded-2xl bg-stone-50 border border-stone-200 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-xs font-semibold text-stone-800 block">Ingredients</span>
+            <span class="text-[11px] text-stone-500">Include quantities (e.g. "2 cups broccoli"); set per-line swaps or staple rules</span>
+          </div>
+          <button type="button" id="addIngredientLineBtn" class="px-2.5 py-1 rounded-lg bg-sage-600 text-white text-xs font-semibold shrink-0">+ Line</button>
+        </div>
+
+        <!-- Pantry Quick-Pick Chips -->
+        <div class="space-y-1">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold text-stone-500 uppercase tracking-wide">Quick-pick from pantry</span>
+            <input type="text" id="quickPickFilterInput" placeholder="Filter..." class="w-28 rounded-lg border border-stone-200 bg-white px-2 py-0.5 text-[11px] focus:outline-none focus:border-sage-600" />
+          </div>
+          <div id="pantryQuickPickChips" class="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto py-0.5"></div>
+        </div>
+
+        <div id="ingredientRowsContainer" class="space-y-2"></div>
+
+        <details class="text-xs text-stone-600">
+          <summary class="cursor-pointer font-semibold text-sage-700 select-none">Paste multiple lines at once</summary>
+          <div class="mt-2 space-y-2">
+            <textarea
+              id="bulkIngredientsInput"
+              rows="3"
+              placeholder="1 lb chicken breast&#10;2 cups fresh broccoli crowns&#10;2 tbsp olive oil"
+              class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs focus:outline-none focus:border-sage-600"
+            ></textarea>
+            <button type="button" id="appendBulkIngredientsBtn" class="px-3 py-1.5 rounded-lg bg-stone-800 text-white text-xs font-semibold">Add Pasted Lines</button>
+          </div>
+        </details>
+      </div>
+
+      <div class="p-3.5 rounded-2xl bg-stone-50 border border-stone-200 space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-stone-700 mb-1">Recipe Link (optional)</label>
+          <input
+            type="url"
+            id="recipeUrlInput"
+            placeholder="https://..."
+            class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm focus:outline-none focus:border-sage-600"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-stone-700 mb-1">Cooking Instructions (optional)</label>
+          <textarea
+            id="instructionsInput"
+            rows="4"
+            placeholder="1. Season chicken and sear...&#10;2. Steam broccoli until tender-crisp..."
+            class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm focus:outline-none focus:border-sage-600"
+          ></textarea>
+        </div>
+      </div>
+
+      <div class="pt-2 pb-10 flex gap-2.5 shrink-0">
+        <button type="button" id="cancelModalBtn" class="flex-1 py-2.5 rounded-xl border border-stone-300 text-stone-700 text-sm font-semibold">Cancel</button>
+        <button type="submit" class="flex-1 py-2.5 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-sm font-semibold shadow-sm">Save Meal</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Recipe & Ingredient Viewer Sheet -->
+<div id="recipeModal" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-0 sm:p-4">
+  <div class="bg-white w-full max-w-md max-h-[90dvh] rounded-t-3xl sm:rounded-3xl flex flex-col shadow-2xl overflow-hidden">
+    <div class="px-5 pt-4 pb-3 border-b border-stone-100 flex items-start justify-between gap-3 shrink-0">
+      <div class="min-w-0">
+        <h2 id="recipeModalTitle" class="text-base font-bold text-stone-900"></h2>
+        <p id="recipeModalMeta" class="text-xs text-stone-500 mt-0.5"></p>
+      </div>
+      <button type="button" id="closeRecipeBtn" class="w-8 h-8 rounded-full bg-stone-100 text-stone-600 flex items-center justify-center text-sm font-bold shrink-0">✕</button>
+    </div>
+    <div id="recipeModalBody" class="p-5 overflow-y-auto space-y-4 flex-1 text-sm"></div>
+    <div class="px-5 pt-3 pb-10 border-t border-stone-100 flex flex-wrap gap-2 shrink-0">
+      <button type="button" id="recipeDuplicateBtn" class="py-2 px-3 rounded-xl border border-stone-300 text-stone-700 text-xs font-semibold">Duplicate</button>
+      <button type="button" id="recipeEditBtn" class="flex-1 py-2 px-3 rounded-xl border border-stone-300 text-stone-700 text-xs font-semibold">Edit Meal</button>
+      <button type="button" id="recipeDoneBtn" class="flex-1 py-2 px-3 rounded-xl bg-sage-600 text-white text-xs font-semibold">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Pantry Item & Lots Modal -->
+<div id="pantryModal" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-0 sm:p-4">
+  <div class="bg-white w-full max-w-md max-h-[90dvh] rounded-t-3xl sm:rounded-3xl flex flex-col shadow-2xl overflow-hidden">
+    <div class="px-5 pt-4 pb-3 border-b border-stone-100 flex items-center justify-between shrink-0">
+      <h2 id="pantryModalTitle" class="text-base font-bold text-stone-900">Edit Pantry Item</h2>
+      <button type="button" id="closePantryModalBtn" class="w-8 h-8 rounded-full bg-stone-100 text-stone-600 flex items-center justify-center text-sm font-bold">✕</button>
+    </div>
+    <form id="editPantryForm" class="p-5 overflow-y-auto space-y-4 flex-1">
+      <input type="hidden" id="editPantryIdInput" />
+
+      <div>
+        <label class="block text-xs font-semibold text-stone-700 mb-1">Item Name *</label>
+        <input type="text" id="editPantryNameInput" required class="w-full rounded-xl border border-stone-300 px-3.5 py-2 text-sm focus:outline-none focus:border-sage-600" />
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-xs font-semibold text-stone-700 mb-1">Storage Location</label>
+          <select id="editPantryLocationInput" class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm focus:outline-none focus:border-sage-600">
+            <option value="fridge">Fridge</option>
+            <option value="freezer">Freezer</option>
+            <option value="pantry">Pantry</option>
+            <option value="spice_rack">Spice Rack / Staples</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-stone-700 mb-1">Global Swap Group</label>
+          <select id="editPantrySwapGroupInput" class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm focus:outline-none focus:border-sage-600"></select>
+        </div>
+      </div>
+
+      <div class="p-3 rounded-2xl bg-stone-50 border border-stone-200 space-y-2.5">
+        <label class="flex items-center justify-between cursor-pointer">
+          <div>
+            <span class="text-xs font-semibold text-stone-800 block">Treat as Spice / Oil / Staple</span>
+            <span class="text-[11px] text-stone-500">Hidden behind the recipe staples toggle by default</span>
+          </div>
+          <input type="checkbox" id="editPantryIsStapleInput" class="w-4 h-4 accent-sage-600 rounded" />
+        </label>
+
+        <div id="editPantryRoleRow" class="pt-2 border-t border-stone-200">
+          <label class="block text-xs font-semibold text-stone-700 mb-1">Default Cookability Role</label>
+          <select id="editPantryRoleInput" class="w-full rounded-xl border border-stone-300 bg-white px-3 py-1.5 text-xs focus:outline-none focus:border-sage-600">
+            <option value="optional">Optional (won't block cookability if out)</option>
+            <option value="required">Required (must be in stock to cook)</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-stone-700 mb-1">Notes (optional)</label>
+        <input type="text" id="editPantryNotesInput" placeholder="e.g., Bottom crisper drawer, 16 oz jar" class="w-full rounded-xl border border-stone-300 px-3 py-2 text-xs focus:outline-none focus:border-sage-600" />
+      </div>
+
+      <!-- Lots Section -->
+      <div class="p-3.5 rounded-2xl bg-stone-50 border border-stone-200 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-xs font-semibold text-stone-800 block">Stock Lots & Expiration Dates</span>
+            <span class="text-[11px] text-stone-500">0 lots = Out of stock (kept in pantry for quick restock)</span>
+          </div>
+          <button type="button" id="addPantryLotBtn" class="px-2.5 py-1 rounded-lg bg-sage-600 text-white text-xs font-semibold shrink-0">+ Lot</button>
+        </div>
+        <div id="pantryLotsContainer" class="space-y-2"></div>
+      </div>
+
+      <div class="pt-2 pb-10 flex gap-2.5 shrink-0">
+        <button type="button" id="cancelPantryModalBtn" class="flex-1 py-2.5 rounded-xl border border-stone-300 text-stone-700 text-sm font-semibold">Cancel</button>
+        <button type="submit" class="flex-1 py-2.5 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-sm font-semibold shadow-sm">Save Item</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Restock / Grocery List Importer Modal -->
+<div id="importerModal" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-0 sm:p-4">
+  <div class="bg-white w-full max-w-md max-h-[90dvh] rounded-t-3xl sm:rounded-3xl flex flex-col shadow-2xl overflow-hidden">
+    <div class="px-5 pt-4 pb-3 border-b border-stone-100 flex items-center justify-between shrink-0">
+      <div>
+        <h2 class="text-base font-bold text-stone-900">Restock from Grocery List</h2>
+        <p class="text-[11px] text-stone-500">Offline deterministic parser · Review before committing</p>
+      </div>
+      <button type="button" id="closeImporterBtn" class="w-8 h-8 rounded-full bg-stone-100 text-stone-600 flex items-center justify-center text-sm font-bold">✕</button>
+    </div>
+    <div id="importerBody" class="p-5 overflow-y-auto space-y-4 flex-1 text-sm"></div>
+  </div>
+</div>
+
+<!-- Swap Group Editor Modal -->
+<div id="swapGroupModal" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-0 sm:p-4">
+  <div class="bg-white w-full max-w-md max-h-[90dvh] rounded-t-3xl sm:rounded-3xl flex flex-col shadow-2xl overflow-hidden">
+    <div class="px-5 pt-4 pb-3 border-b border-stone-100 flex items-center justify-between shrink-0">
+      <h2 id="swapGroupModalTitle" class="text-base font-bold text-stone-900">Swap Group</h2>
+      <button type="button" id="closeSwapGroupModalBtn" class="w-8 h-8 rounded-full bg-stone-100 text-stone-600 flex items-center justify-center text-sm font-bold">✕</button>
+    </div>
+    <form id="swapGroupForm" class="p-5 overflow-y-auto space-y-4 flex-1">
+      <input type="hidden" id="swapGroupIdInput" />
+      <div>
+        <label class="block text-xs font-semibold text-stone-700 mb-1">Group Name *</label>
+        <input type="text" id="swapGroupNameInput" required placeholder="e.g., Green Veg Swaps" class="w-full rounded-xl border border-stone-300 px-3.5 py-2 text-sm focus:outline-none focus:border-sage-600" />
+      </div>
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-stone-800">Pantry Items in Group</span>
+          <span class="text-[11px] text-stone-500">Pantry items only · Max 1 group per item</span>
+        </div>
+        <div id="swapGroupMembersList" class="space-y-1.5 max-h-60 overflow-y-auto p-2 rounded-xl bg-stone-50 border border-stone-200"></div>
+      </div>
+      <div class="pt-2 pb-10 flex gap-2.5 shrink-0">
+        <button type="button" id="cancelSwapGroupModalBtn" class="flex-1 py-2.5 rounded-xl border border-stone-300 text-stone-700 text-sm font-semibold">Cancel</button>
+        <button type="submit" class="flex-1 py-2.5 rounded-xl bg-sage-600 text-white text-sm font-semibold">Save Group</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Confirmation Modal -->
+<div id="confirmModal" class="hidden fixed inset-0 z-[60] bg-black/50 flex items-center justify-center p-4">
+  <div class="bg-white w-full max-w-xs rounded-2xl p-5 shadow-2xl space-y-4">
+    <h3 id="confirmTitle" class="text-base font-bold text-stone-900">Are you sure?</h3>
+    <p id="confirmMessage" class="text-xs text-stone-600 leading-relaxed"></p>
+    <div class="flex gap-2">
+      <button type="button" id="confirmCancelBtn" class="flex-1 py-2 rounded-xl border border-stone-300 text-xs font-semibold text-stone-700">Cancel</button>
+      <button type="button" id="confirmOkBtn" class="flex-1 py-2 rounded-xl bg-terracotta-600 text-white text-xs font-semibold">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'mise_en_place_meal_planner_v1';
+const CURRENT_SCHEMA_VERSION = 3;
+
+const PRESET_TAGS = [
+  'zero-prep',
+  'grab-and-go',
+  'no-cook',
+  'quick',
+  '15-min',
+  'batch-cook',
+  'leftovers',
+  'seasonal',
+  'under-1hr-bake',
+  'stovetop',
+  'pantry-friendly'
+];
+
+const STARTER_ALIASES = {
+  'scallion': 'green onion',
+  'scallions': 'green onion',
+  'green onions': 'green onion',
+  'garbanzo bean': 'chickpea',
+  'garbanzo beans': 'chickpea',
+  'garbanzos': 'chickpea',
+  'chickpeas': 'chickpea',
+  'cilantro': 'fresh coriander',
+  'bell pepper': 'sweet pepper',
+  'zucchini': 'courgette',
+  'eggplant': 'aubergine',
+  'heavy whipping cream': 'heavy cream'
+};
+
+const FORM_MODIFIERS = [
+  'juice', 'paste', 'powder', 'sauce', 'zest', 'broth', 'stock',
+  'extract', 'dried', 'canned', 'frozen', 'pickled', 'smoked',
+  'ground', 'flakes', 'oil', 'vinegar', 'seasoning', 'puree'
+];
+
+const UNIT_WORDS = new Set([
+  'cup', 'cups', 'c', 'tbsp', 'tablespoon', 'tablespoons', 'tsp', 'teaspoon', 'teaspoons',
+  'oz', 'ounce', 'ounces', 'lb', 'lbs', 'pound', 'pounds', 'g', 'gram', 'grams', 'kg',
+  'ml', 'l', 'liter', 'liters', 'can', 'cans', 'jar', 'jars', 'bag', 'bags', 'box', 'boxes',
+  'bunch', 'bunches', 'clove', 'cloves', 'head', 'heads', 'stalk', 'stalks', 'sprig', 'sprigs',
+  'slice', 'slices', 'piece', 'pieces', 'fillet', 'fillets', 'loin', 'loins', 'breast', 'breasts',
+  'thigh', 'thighs', 'pinch', 'dash', 'package', 'packages', 'pkg', 'container', 'containers',
+  'large', 'medium', 'small', 'whole', 'fresh', 'ripe'
+]);
+
+// ---------- Core Utilities ----------
+function generateId(prefix = 'id') {
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
+function escapeHtml(str) {
+  if (str === null || str === undefined) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function isSafeUrl(url) {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+function showToast(message, duration = 2600) {
+  const container = document.getElementById('toastContainer');
+  if (!container) return;
+  const el = document.createElement('div');
+  el.className = 'bg-stone-900/95 text-white text-xs font-medium px-3.5 py-2 rounded-full shadow-lg transition-opacity duration-200 text-center';
+  el.textContent = message;
+  container.appendChild(el);
+  setTimeout(() => {
+    el.style.opacity = '0';
+    setTimeout(() => el.remove(), 220);
+  }, duration);
+}
+
+function getLocalTodayISO() {
+  const now = new Date();
+  const offset = now.getTimezoneOffset();
+  const local = new Date(now.getTime() - offset * 60000);
+  return local.toISOString().split('T')[0];
+}
+
+function getRelativeDateISO(daysOffset) {
+  const now = new Date();
+  now.setDate(now.getDate() + daysOffset);
+  const offset = now.getTimezoneOffset();
+  const local = new Date(now.getTime() - offset * 60000);
+  return local.toISOString().split('T')[0];
+}
+
+function daysBetweenISO(fromISO, toISO) {
+  if (!fromISO || !toISO) return null;
+  const [y1, m1, d1] = fromISO.split('-').map(Number);
+  const [y2, m2, d2] = toISO.split('-').map(Number);
+  const t1 = Date.UTC(y1, m1 - 1, d1);
+  const t2 = Date.UTC(y2, m2 - 1, d2);
+  return Math.round((t2 - t1) / 86400000);
+}
+
+function formatFriendlyDate(isoStr) {
+  if (!isoStr) return '';
+  const parts = isoStr.split('-').map(Number);
+  if (parts.length !== 3) return isoStr;
+  const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+  const today = getLocalTodayISO();
+  const tomorrow = getRelativeDateISO(1);
+  const yesterday = getRelativeDateISO(-1);
+  const base = dt.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  if (isoStr === today) return `Today · ${base}`;
+  if (isoStr === tomorrow) return `Tomorrow · ${base}`;
+  if (isoStr === yesterday) return `Yesterday · ${base}`;
+  return base;
+}
+
+function formatShortDate(isoStr) {
+  if (!isoStr) return 'No expiry';
+  const parts = isoStr.split('-').map(Number);
+  if (parts.length !== 3) return isoStr;
+  const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+  return dt.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
+
+// ---------- Quantity & Ingredient Normalization ----------
+function singularizeWord(word) {
+  if (word.length <= 3) return word;
+  if (word.endsWith('ies') && word.length > 4) return word.slice(0, -3) + 'y';
+  if (word.endsWith('oes') && word.length > 4) return word.slice(0, -2);
+  if (word.endsWith('ches') || word.endsWith('shes') || word.endsWith('sses') || word.endsWith('xes')) {
+    return word.slice(0, -2);
+  }
+  if (word.endsWith('s') && !word.endsWith('ss') && !word.endsWith('us') && !word.endsWith('is')) {
+    return word.slice(0, -1);
+  }
+  return word;
+}
+
+function parseQuantityAndText(rawLine) {
+  const cleaned = (rawLine || '').trim();
+  if (!cleaned) return { raw: '', qty: null, unit: '', coreName: '' };
+
+  // Strip parenthetical prep notes or trailing comma prep notes for matching
+  let working = cleaned.replace(/\([^)]*\)/g, ' ').trim();
+  const commaIdx = working.indexOf(',');
+  if (commaIdx > 0) {
+    working = working.slice(0, commaIdx).trim();
+  }
+
+  // Match leading number/fraction e.g. "2", "1.5", "1/2", "1 1/2"
+  let qty = null;
+  const numMatch = working.match(/^(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?)\s*(.*)$/);
+  if (numMatch) {
+    const numStr = numMatch[1].trim();
+    if (numStr.includes(' ')) {
+      const [whole, frac] = numStr.split(/\s+/);
+      const [n, d] = frac.split('/').map(Number);
+      qty = Number(whole) + (d ? n / d : 0);
+    } else if (numStr.includes('/')) {
+      const [n, d] = numStr.split('/').map(Number);
+      qty = d ? n / d : null;
+    } else {
+      qty = parseFloat(numStr);
+    }
+    working = numMatch[2].trim();
+  }
+
+  // Strip leading unit token if followed by remaining name words
+  const tokens = working.split(/\s+/).filter(Boolean);
+  let unit = '';
+  if (tokens.length > 1) {
+    const firstLower = tokens[0].toLowerCase().replace(/\.$/, '');
+    if (UNIT_WORDS.has(firstLower)) {
+      unit = tokens[0];
+      tokens.shift();
+      if (tokens.length > 1 && tokens[0].toLowerCase() === 'of') {
+        tokens.shift();
+      }
+    }
+  }
+
+  const coreName = tokens.join(' ').trim() || working || cleaned;
+  return { raw: cleaned, qty, unit, coreName };
+}
+
+function normalizeIngredientCore(text) {
+  const parsed = parseQuantityAndText(text);
+  const lower = parsed.coreName
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!lower) return '';
+  if (STARTER_ALIASES[lower]) return STARTER_ALIASES[lower];
+  const normalizedTokens = lower.split(' ').map(singularizeWord);
+  const joined = normalizedTokens.join(' ');
+  return STARTER_ALIASES[joined] || joined;
+}
+
+function getFormModifiersInText(text) {
+  const words = (text || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/);
+  return FORM_MODIFIERS.filter(mod => words.includes(mod));
+}
+
+function hasFormModifierMismatch(textA, textB) {
+  const modsA = getFormModifiersInText(textA);
+  const modsB = getFormModifiersInText(textB);
+  if (modsA.length === 0 && modsB.length === 0) return false;
+  return modsA.join(',') !== modsB.join(',');
+}
+
+function isWordBoundaryMatch(normA, normB) {
+  if (!normA || !normB) return false;
+  if (normA === normB) return true;
+  const escA = normA.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const escB = normB.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const reAInB = new RegExp(`(?:^|\\s)${escA}(?:$|\\s)`);
+  const reBInA = new RegExp(`(?:^|\\s)${escB}(?:$|\\s)`);
+  return reAInB.test(normB) || reBInA.test(normA);
+}
+
+// ---------- Default State & Schema Migration ----------
+function createDefaultState() {
+  const today = getLocalTodayISO();
+  const tomorrow = getRelativeDateISO(1);
+  const inTwoDays = getRelativeDateISO(2);
+  const inThreeDays = getRelativeDateISO(3);
+
+  return {
+    schemaVersion: CURRENT_SCHEMA_VERSION,
+    pantry: [
+      {
+        id: 'pan-1',
+        name: 'Fresh broccoli crowns',
+        location: 'fridge',
+        isStaple: false,
+        defaultRole: 'required',
+        swapGroupId: 'grp-green-veg',
+        notes: 'Crisper drawer',
+        lots: [{ id: 'lot-1', qty: 1, unit: 'head', useByDate: tomorrow }]
+      },
+      {
+        id: 'pan-2',
+        name: 'Green beans',
+        location: 'fridge',
+        isStaple: false,
+        defaultRole: 'required',
+        swapGroupId: 'grp-green-veg',
+        notes: '',
+        lots: []
+      },
+      {
+        id: 'pan-3',
+        name: 'Asparagus',
+        location: 'fridge',
+        isStaple: false,
+        defaultRole: 'required',
+        swapGroupId: 'grp-green-veg',
+        notes: '',
+        lots: []
+      },
+      {
+        id: 'pan-4',
+        name: 'Pork tenderloin',
+        location: 'fridge',
+        isStaple: false,
+        defaultRole: 'required',
+        swapGroupId: '',
+        notes: '2 loins in pack',
+        lots: [{ id: 'lot-4', qty: 2, unit: 'loins', useByDate: inTwoDays }]
+      },
+      {
+        id: 'pan-5',
+        name: 'English cucumber',
+        location: 'fridge',
+        isStaple: false,
+        defaultRole: 'required',
+        swapGroupId: '',
+        notes: '',
+        lots: [{ id: 'lot-5', qty: 1, unit: '', useByDate: inThreeDays }]
+      },
+      {
+        id: 'pan-6',
+        name: 'Feta cheese',
+        location: 'fridge',
+        isStaple: false,
+        defaultRole: 'required',
+        swapGroupId: '',
+        notes: '',
+        lots: [{ id: 'lot-6', qty: 1, unit: 'tub', useByDate: inThreeDays }]
+      },
+      {
+        id: 'pan-7',
+        name: 'Black beans',
+        location: 'pantry',
+        isStaple: false,
+        defaultRole: 'required',
+        swapGroupId: 'grp-beans',
+        notes: '',
+        lots: [{ id: 'lot-7', qty: 2, unit: 'cans', useByDate: '' }]
+      },
+      {
+        id: 'pan-8',
+        name: 'Kidney beans',
+        location: 'pantry',
+        isStaple: false,
+        defaultRole: 'required',
+        swapGroupId: 'grp-beans',
+        notes: '',
+        lots: []
+      },
+      {
+        id: 'pan-9',
+        name: 'Chickpeas',
+        location: 'pantry',
+        isStaple: false,
+        defaultRole: 'required',
+        swapGroupId: '',
+        notes: '',
+        lots: [{ id: 'lot-9', qty: 1, unit: 'can', useByDate: '' }]
+      },
+      {
+        id: 'pan-10',
+        name: 'Chicken breast',
+        location: 'freezer',
+        isStaple: false,
+        defaultRole: 'required',
+        swapGroupId: '',
+        notes: '',
+        lots: [{ id: 'lot-10', qty: 2, unit: 'lbs', useByDate: '' }]
+      },
+      {
+        id: 'pan-11',
+        name: 'Sweet potato',
+        location: 'pantry',
+        isStaple: false,
+        defaultRole: 'required',
+        swapGroupId: '',
+        notes: '',
+        lots: []
+      },
+      {
+        id: 'pan-12',
+        name: 'Olive oil',
+        location: 'spice_rack',
+        isStaple: true,
+        defaultRole: 'optional',
+        swapGroupId: '',
+        notes: '',
+        lots: [{ id: 'lot-12', qty: null, unit: '', useByDate: '' }]
+      },
+      {
+        id: 'pan-13',
+        name: 'Garlic',
+        location: 'spice_rack',
+        isStaple: true,
+        defaultRole: 'optional',
+        swapGroupId: '',
+        notes: '',
+        lots: [{ id: 'lot-13', qty: 1, unit: 'head', useByDate: '' }]
+      },
+      {
+        id: 'pan-14',
+        name: 'Cumin & chili powder',
+        location: 'spice_rack',
+        isStaple: true,
+        defaultRole: 'required',
+        swapGroupId: '',
+        notes: '',
+        lots: []
+      }
+    ],
+    swapGroups: [
+      { id: 'grp-green-veg', name: 'Green Veg Swaps', memberIds: ['pan-1', 'pan-2', 'pan-3'] },
+      { id: 'grp-beans', name: 'Bean Swaps', memberIds: ['pan-7', 'pan-8'] }
+    ],
+    mealPool: [
+      {
+        id: 'meal-1',
+        name: 'Garlic Butter Chicken & Broccoli',
+        pool: 'active',
+        exactMatch: false,
+        tags: ['quick', 'stovetop'],
+        recipeUrl: '',
+        instructions: '1. Cut chicken into bite-sized pieces and season.\n2. Sear in butter and minced garlic until golden.\n3. Add broccoli with a splash of water, cover 3–4 minutes until tender-crisp.',
+        ingredients: [
+          { id: 'ing-1', rawText: '1 lb chicken breast', pantryItemId: 'pan-10', roleOverride: 'inherit', customSwapIds: [] },
+          { id: 'ing-2', rawText: '2 cups fresh broccoli crowns', pantryItemId: 'pan-1', roleOverride: 'inherit', customSwapIds: [] },
+          { id: 'ing-3', rawText: '3 cloves garlic', pantryItemId: 'pan-13', roleOverride: 'inherit', customSwapIds: [] },
+          { id: 'ing-4', rawText: '2 tbsp olive oil', pantryItemId: 'pan-12', roleOverride: 'inherit', customSwapIds: [] }
+        ]
+      },
+      {
+        id: 'meal-2',
+        name: 'Mediterranean Chickpea Salad Bowls',
+        pool: 'active',
+        exactMatch: true,
+        tags: ['zero-prep', 'no-cook', 'seasonal'],
+        recipeUrl: '',
+        instructions: '1. Toss chickpeas and diced cucumber in a bowl.\n2. Whisk olive oil, lemon, and oregano.\n3. Top with crumbled feta.',
+        ingredients: [
+          { id: 'ing-5', rawText: '1 can chickpeas, rinsed', pantryItemId: 'pan-9', roleOverride: 'inherit', customSwapIds: [] },
+          { id: 'ing-6', rawText: '1 English cucumber, diced', pantryItemId: 'pan-5', roleOverride: 'inherit', customSwapIds: [] },
+          { id: 'ing-7', rawText: '1/2 cup feta cheese', pantryItemId: 'pan-6', roleOverride: 'inherit', customSwapIds: [] },
+          { id: 'ing-8', rawText: '2 tbsp olive oil', pantryItemId: 'pan-12', roleOverride: 'inherit', customSwapIds: [] }
+        ]
+      },
+      {
+        id: 'meal-3',
+        name: 'Roasted Pork Tenderloin & Green Beans',
+        pool: 'cookbook',
+        exactMatch: false,
+        tags: ['under-1hr-bake', 'leftovers'],
+        recipeUrl: '',
+        instructions: '1. Sear pork tenderloin in an oven-safe skillet.\n2. Add trimmed green beans (or broccoli/asparagus) around the pork.\n3. Roast at 400°F for 18–22 minutes until pork reaches 145°F.',
+        ingredients: [
+          { id: 'ing-9', rawText: '1 pork tenderloin', pantryItemId: 'pan-4', roleOverride: 'inherit', customSwapIds: [] },
+          { id: 'ing-10', rawText: '1 lb green beans', pantryItemId: 'pan-2', roleOverride: 'inherit', customSwapIds: [] },
+          { id: 'ing-11', rawText: '1 tbsp olive oil', pantryItemId: 'pan-12', roleOverride: 'inherit', customSwapIds: [] }
+        ]
+      },
+      {
+        id: 'meal-4',
+        name: 'Black Bean & Sweet Potato Tacos',
+        pool: 'planning',
+        exactMatch: false,
+        tags: ['batch-cook', 'pantry-friendly'],
+        recipeUrl: '',
+        instructions: '1. Cube sweet potato, toss with oil and spices, and roast at 425°F for 22 minutes.\n2. Warm black beans and assemble tacos.',
+        ingredients: [
+          { id: 'ing-12', rawText: '1 can black beans', pantryItemId: 'pan-7', roleOverride: 'inherit', customSwapIds: [] },
+          { id: 'ing-13', rawText: '1 large sweet potato, cubed', pantryItemId: 'pan-11', roleOverride: 'inherit', customSwapIds: [] },
+          { id: 'ing-14', rawText: '1 tsp cumin & chili powder', pantryItemId: 'pan-14', roleOverride: 'inherit', customSwapIds: [] }
+        ]
+      }
+    ],
+    calendarPlan: {
+      [today]: ['meal-1']
+    },
+    shoppingList: [],
+    importAliases: {}
+  };
+}
+
+function migrateAndHydrateState(rawObj) {
+  const s = rawObj && typeof rawObj === 'object' ? rawObj : createDefaultState();
+  if (!Array.isArray(s.pantry)) s.pantry = [];
+  if (!Array.isArray(s.swapGroups)) s.swapGroups = [];
+  if (!Array.isArray(s.mealPool)) s.mealPool = [];
+  if (!s.calendarPlan || typeof s.calendarPlan !== 'object') s.calendarPlan = {};
+  if (!Array.isArray(s.shoppingList)) s.shoppingList = [];
+  if (!s.importAliases || typeof s.importAliases !== 'object') s.importAliases = {};
+
+  // Normalize pantry items (migrate legacy inStock/useByDate to lots[])
+  s.pantry = s.pantry.map(item => {
+    const location = ['fridge', 'freezer', 'pantry', 'spice_rack'].includes(item.location)
+      ? item.location
+      : (item.isStaple ? 'spice_rack' : 'pantry');
+    const isStaple = typeof item.isStaple === 'boolean' ? item.isStaple : location === 'spice_rack';
+    const defaultRole = item.defaultRole === 'required' || item.defaultRole === 'optional'
+      ? item.defaultRole
+      : (isStaple ? 'optional' : 'required');
+
+    let lots = Array.isArray(item.lots) ? item.lots : null;
+    if (!lots) {
+      if (item.inStock !== false) {
+        lots = [{
+          id: generateId('lot'),
+          qty: item.qty !== undefined ? item.qty : null,
+          unit: item.unit || '',
+          useByDate: item.useByDate || ''
+        }];
+      } else {
+        lots = [];
+      }
+    }
+    lots = lots.map(l => ({
+      id: l.id || generateId('lot'),
+      qty: l.qty === '' || l.qty === undefined || l.qty === null ? null : Number(l.qty),
+      unit: l.unit || '',
+      useByDate: l.useByDate || ''
+    }));
+
+    return {
+      id: item.id || generateId('pan'),
+      name: (item.name || 'Unnamed item').trim(),
+      location,
+      isStaple,
+      defaultRole,
+      swapGroupId: item.swapGroupId || '',
+      notes: item.notes || '',
+      lots
+    };
+  });
+
+  // Enforce pantry-only and single-group invariant on swapGroups
+  const validPantryIds = new Set(s.pantry.map(p => p.id));
+  const assignedToGroup = new Set();
+  s.swapGroups = s.swapGroups.map(grp => {
+    const cleanMembers = [];
+    (Array.isArray(grp.memberIds) ? grp.memberIds : []).forEach(pid => {
+      if (validPantryIds.has(pid) && !assignedToGroup.has(pid)) {
+        assignedToGroup.add(pid);
+        cleanMembers.push(pid);
+      }
+    });
+    return {
+      id: grp.id || generateId('grp'),
+      name: (grp.name || 'Swap Group').trim(),
+      memberIds: cleanMembers
+    };
+  });
+  // Sync pantry item swapGroupId from swapGroups
+  const itemToGroupMap = {};
+  s.swapGroups.forEach(grp => {
+    grp.memberIds.forEach(pid => { itemToGroupMap[pid] = grp.id; });
+  });
+  s.pantry.forEach(p => {
+    p.swapGroupId = itemToGroupMap[p.id] || '';
+  });
+
+  // Helper to resolve or stub a pantry item for legacy string ingredients
+  function resolveOrCreatePantryIdForText(rawText) {
+    const norm = normalizeIngredientCore(rawText);
+    if (!norm) return '';
+    const existing = s.pantry.find(p => {
+      const pNorm = normalizeIngredientCore(p.name);
+      if (hasFormModifierMismatch(rawText, p.name)) return false;
+      return isWordBoundaryMatch(norm, pNorm);
+    });
+    if (existing) return existing.id;
+    const parsed = parseQuantityAndText(rawText);
+    const stubName = parsed.coreName
+      ? parsed.coreName.charAt(0).toUpperCase() + parsed.coreName.slice(1)
+      : rawText.trim();
+    const newItem = {
+      id: generateId('pan'),
+      name: stubName,
+      location: 'pantry',
+      isStaple: false,
+      defaultRole: 'required',
+      swapGroupId: '',
+      notes: '',
+      lots: []
+    };
+    s.pantry.push(newItem);
+    return newItem.id;
+  }
+
+  // Normalize meals
+  s.mealPool = s.mealPool.map(meal => {
+    const pool = ['active', 'planning', 'cookbook'].includes(meal.pool) ? meal.pool : 'cookbook';
+    const exactMatch = typeof meal.exactMatch === 'boolean' ? meal.exactMatch : false;
+    const tags = Array.isArray(meal.tags) ? meal.tags.filter(Boolean) : [];
+    const rawIngs = Array.isArray(meal.ingredients) ? meal.ingredients : [];
+    const ingredients = rawIngs.map(ing => {
+      if (typeof ing === 'string') {
+        const pid = resolveOrCreatePantryIdForText(ing);
+        return {
+          id: generateId('ing'),
+          rawText: ing.trim(),
+          pantryItemId: pid,
+          roleOverride: 'inherit',
+          customSwapIds: []
+        };
+      }
+      const rawText = (ing.rawText || '').trim();
+      const pid = ing.pantryItemId && s.pantry.some(p => p.id === ing.pantryItemId)
+        ? ing.pantryItemId
+        : resolveOrCreatePantryIdForText(rawText);
+      return {
+        id: ing.id || generateId('ing'),
+        rawText,
+        pantryItemId: pid,
+        roleOverride: ['inherit', 'required', 'optional'].includes(ing.roleOverride) ? ing.roleOverride : 'inherit',
+        customSwapIds: Array.isArray(ing.customSwapIds) ? ing.customSwapIds.filter(id => s.pantry.some(p => p.id === id)) : []
+      };
+    }).filter(i => i.rawText);
+
+    return {
+      id: meal.id || generateId('meal'),
+      name: (meal.name || 'Untitled Meal').trim(),
+      pool,
+      exactMatch,
+      tags,
+      recipeUrl: meal.recipeUrl || '',
+      instructions: meal.instructions || '',
+      ingredients
+    };
+  });
+
+  s.schemaVersion = CURRENT_SCHEMA_VERSION;
+  return s;
+}
+
+function loadAppState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) {
+      const initial = createDefaultState();
+      saveAppState(initial);
+      return initial;
+    }
+    const parsed = JSON.parse(raw);
+    const migrated = migrateAndHydrateState(parsed);
+    saveAppState(migrated);
+    return migrated;
+  } catch (err) {
+    console.warn('Resetting corrupted state:', err);
+    const fallback = createDefaultState();
+    saveAppState(fallback);
+    return fallback;
+  }
+}
+
+function saveAppState(nextState) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
+    return true;
+  } catch (err) {
+    console.warn('Unable to save meal planner data:', err);
+    showToast('Storage full or blocked — export a backup in Data tab', 4000);
+    return false;
+  }
+}
+
+let state = loadAppState();
+let activeTab = 'calendar';
+let selectedDate = getLocalTodayISO();
+let viewYear = new Date().getFullYear();
+let viewMonth = new Date().getMonth();
+let poolFilter = 'all';
+let tagFilter = '';
+let expiringFilterItemId = '';
+let pantryFilter = 'in_stock';
+let pantryLocationFilter = 'all';
+let pendingConfirmAction = null;
+let recipeModalMealId = null;
+let recipeShowStaples = false;
+let modalIngredientDrafts = [];
+let modalSelectedTags = new Set();
+let importerStage = { step: 'input', rawText: '', rows: [] };
+
+// ---------- Pantry, Lots & Claim Engine ----------
+function getPantryItemById(id) {
+  return state.pantry.find(p => p.id === id) || null;
+}
+
+function getMealById(id) {
+  return state.mealPool.find(m => m.id === id) || null;
+}
+
+function getSwapGroupById(id) {
+  return state.swapGroups.find(g => g.id === id) || null;
+}
+
+function isPantryItemInStock(item) {
+  if (!item || !Array.isArray(item.lots) || item.lots.length === 0) return false;
+  return item.lots.some(l => l.qty === null || l.qty > 0);
+}
+
+function getPantryTotalQtySummary(item) {
+  if (!item || !Array.isArray(item.lots) || item.lots.length === 0) return 'Out of stock';
+  const datedLots = item.lots.filter(l => l.qty === null || l.qty > 0);
+  if (datedLots.length === 0) return 'Out of stock';
+  const numericLots = datedLots.filter(l => typeof l.qty === 'number' && !Number.isNaN(l.qty));
+  if (numericLots.length === 0) {
+    return datedLots.length > 1 ? `In stock (${datedLots.length} lots)` : 'In stock';
+  }
+  const total = numericLots.reduce((acc, l) => acc + l.qty, 0);
+  const unit = numericLots.find(l => l.unit)?.unit || '';
+  return `${Number(total.toFixed(2))}${unit ? ' ' + unit : ''}`;
+}
+
+function getEarliestExpiryForItem(item) {
+  if (!isPantryItemInStock(item)) return '';
+  const dates = item.lots
+    .filter(l => (l.qty === null || l.qty > 0) && l.useByDate)
+    .map(l => l.useByDate)
+    .sort();
+  return dates[0] || '';
+}
+
+function getEffectiveIngredientRole(ing, pantryItem) {
+  if (ing.roleOverride === 'required' || ing.roleOverride === 'optional') return ing.roleOverride;
+  if (pantryItem) return pantryItem.defaultRole || (pantryItem.isStaple ? 'optional' : 'required');
+  return 'required';
+}
+
+function isIngredientStaple(ing, pantryItem) {
+  if (pantryItem) return !!pantryItem.isStaple;
+  return false;
+}
+
+// Compute lot claims from meals currently scheduled on the calendar (today onward)
+function computeCalendarLotClaims() {
+  const today = getLocalTodayISO();
+  // Map of pantryItemId -> total units claimed by scheduled meals
+  const claimsByItemId = {};
+  const scheduledDates = Object.keys(state.calendarPlan || {}).sort();
+
+  scheduledDates.forEach(date => {
+    if (date < today) return;
+    const mealIds = state.calendarPlan[date];
+    if (!Array.isArray(mealIds)) return;
+    mealIds.forEach(mealId => {
+      const meal = getMealById(mealId);
+      if (!meal) return;
+      meal.ingredients.forEach(ing => {
+        const target = resolveIngredientAvailability(ing, meal.exactMatch, null);
+        if (target.satisfiedByItemId) {
+          const parsed = parseQuantityAndText(ing.rawText);
+          const claimUnits = parsed.qty && parsed.qty > 0 ? parsed.qty : 1;
+          claimsByItemId[target.satisfiedByItemId] = (claimsByItemId[target.satisfiedByItemId] || 0) + claimUnits;
+        }
+      });
+    });
+  });
+
+  return claimsByItemId;
+}
+
+// Get expiring items (<= 4 days) with unclaimed units remaining
+function getUnclaimedExpiringItems() {
+  const today = getLocalTodayISO();
+  const claims = computeCalendarLotClaims();
+  const results = [];
+
+  state.pantry.forEach(item => {
+    if (!isPantryItemInStock(item)) return;
+    const expiringLots = item.lots
+      .filter(l => (l.qty === null || l.qty > 0) && l.useByDate)
+      .sort((a, b) => a.useByDate.localeCompare(b.useByDate));
+    if (expiringLots.length === 0) return;
+
+    const earliest = expiringLots[0].useByDate;
+    const diff = daysBetweenISO(today, earliest);
+    if (diff === null || diff > 4) return;
+
+    // Count total available units across expiring lots
+    let totalExpiringUnits = 0;
+    expiringLots.forEach(l => {
+      const d = daysBetweenISO(today, l.useByDate);
+      if (d !== null && d <= 4) {
+        totalExpiringUnits += l.qty === null ? 1 : l.qty;
+      }
+    });
+
+    const claimed = claims[item.id] || 0;
+    const unclaimed = Math.max(0, totalExpiringUnits - claimed);
+    if (unclaimed > 0) {
+      results.push({
+        item,
+        earliestDate: earliest,
+        daysLeft: diff,
+        unclaimedUnits: unclaimed,
+        unit: expiringLots[0].unit || ''
+      });
+    }
+  });
+
+  return results.sort((a, b) => a.earliestDate.localeCompare(b.earliestDate));
+}
+
+function resolveIngredientAvailability(ing, mealExactMatch) {
+  const primaryItem = ing.pantryItemId ? getPantryItemById(ing.pantryItemId) : null;
+
+  // 1. Direct exact / canonical pantry match
+  if (primaryItem && isPantryItemInStock(primaryItem)) {
+    return {
+      inStock: true,
+      matchType: 'exact',
+      satisfiedByItemId: primaryItem.id,
+      satisfiedByName: primaryItem.name
+    };
+  }
+
+  // Fallback text match in case an ingredient was unlinked
+  if (!primaryItem && ing.rawText) {
+    const norm = normalizeIngredientCore(ing.rawText);
+    const directTextHit = state.pantry.find(p => {
+      if (!isPantryItemInStock(p)) return false;
+      if (hasFormModifierMismatch(ing.rawText, p.name)) return false;
+      return isWordBoundaryMatch(norm, normalizeIngredientCore(p.name));
+    });
+    if (directTextHit) {
+      return {
+        inStock: true,
+        matchType: 'exact',
+        satisfiedByItemId: directTextHit.id,
+        satisfiedByName: directTextHit.name
+      };
+    }
+  }
+
+  // 2. If Exact Match is OFF, check Global Swap Group + Per-Recipe Custom Swaps
+  if (!mealExactMatch) {
+    const candidateIds = new Set();
+    if (primaryItem && primaryItem.swapGroupId) {
+      const grp = getSwapGroupById(primaryItem.swapGroupId);
+      if (grp) {
+        grp.memberIds.forEach(mid => {
+          if (mid !== primaryItem.id) candidateIds.add(mid);
+        });
+      }
+    }
+    if (Array.isArray(ing.customSwapIds)) {
+      ing.customSwapIds.forEach(cid => {
+        if (!primaryItem || cid !== primaryItem.id) candidateIds.add(cid);
+      });
+    }
+
+    for (const cid of candidateIds) {
+      const candItem = getPantryItemById(cid);
+      if (candItem && isPantryItemInStock(candItem)) {
+        return {
+          inStock: true,
+          matchType: 'swap',
+          satisfiedByItemId: candItem.id,
+          satisfiedByName: candItem.name
+        };
+      }
+    }
+  }
+
+  return {
+    inStock: false,
+    matchType: 'missing',
+    satisfiedByItemId: '',
+    satisfiedByName: ''
+  };
+}
+
+function evaluateMealCookability(meal) {
+  const ings = Array.isArray(meal.ingredients) ? meal.ingredients : [];
+  if (ings.length === 0) {
+    return {
+      cookable: true,
+      total: 0,
+      satisfiedCount: 0,
+      missingRequiredRegular: [],
+      missingRequiredStaples: [],
+      missingOptional: [],
+      usedSwaps: [],
+      earliestExpiry: '',
+      expiringItemName: ''
+    };
+  }
+
+  let satisfiedCount = 0;
+  const missingRequiredRegular = [];
+  const missingRequiredStaples = [];
+  const missingOptional = [];
+  const usedSwaps = [];
+  let earliestExpiry = '';
+  let expiringItemName = '';
+
+  ings.forEach(ing => {
+    const pItem = ing.pantryItemId ? getPantryItemById(ing.pantryItemId) : null;
+    const role = getEffectiveIngredientRole(ing, pItem);
+    const staple = isIngredientStaple(ing, pItem);
+    const res = resolveIngredientAvailability(ing, meal.exactMatch);
+
+    if (res.inStock) {
+      satisfiedCount += 1;
+      if (res.matchType === 'swap') {
+        usedSwaps.push({ rawText: ing.rawText, swapName: res.satisfiedByName });
+      }
+      const matchedItem = getPantryItemById(res.satisfiedByItemId);
+      const exp = getEarliestExpiryForItem(matchedItem);
+      if (exp && (!earliestExpiry || exp < earliestExpiry)) {
+        earliestExpiry = exp;
+        expiringItemName = matchedItem.name;
+      }
+    } else {
+      if (role === 'required') {
+        if (staple) missingRequiredStaples.push(ing);
+        else missingRequiredRegular.push(ing);
+      } else {
+        missingOptional.push(ing);
+      }
+    }
+  });
+
+  const cookable = missingRequiredRegular.length === 0 && missingRequiredStaples.length === 0;
+  return {
+    cookable,
+    total: ings.length,
+    satisfiedCount,
+    missingRequiredRegular,
+    missingRequiredStaples,
+    missingOptional,
+    usedSwaps,
+    earliestExpiry,
+    expiringItemName
+  };
+}
+
+// Enforce rule: Active pool meals must remain cookable; auto-demote to Planning if out of stock
+function enforceActivePoolCookability(silent = true) {
+  let demotedCount = 0;
+  state.mealPool.forEach(meal => {
+    if (meal.pool === 'active') {
+      const status = evaluateMealCookability(meal);
+      if (!status.cookable) {
+        meal.pool = 'planning';
+        demotedCount += 1;
+      }
+    }
+  });
+  if (demotedCount > 0 && !silent) {
+    showToast(`${demotedCount} meal(s) moved from Active to Planning (missing ingredients)`, 3200);
+  }
+}
+
+function persist(silentDemotion = false) {
+  enforceActivePoolCookability(silentDemotion);
+  saveAppState(state);
+  render();
+}
+
+// ---------- Calendar Helpers ----------
+function getScheduledDatesForMeal(mealId) {
+  const dates = [];
+  Object.keys(state.calendarPlan || {}).sort().forEach(date => {
+    const ids = state.calendarPlan[date];
+    if (Array.isArray(ids) && ids.includes(mealId)) dates.push(date);
+  });
+  return dates;
+}
+
+function getMealExpiryBadge(meal, evalResult) {
+  const today = getLocalTodayISO();
+  if (!evalResult.earliestExpiry) return '';
+  const diff = daysBetweenISO(today, evalResult.earliestExpiry);
+  if (diff === null || diff > 4) return '';
+  const label = diff < 0
+    ? `Expired (${evalResult.expiringItemName})`
+    : diff === 0
+      ? `Use today: ${evalResult.expiringItemName}`
+      : `Use by ${formatShortDate(evalResult.earliestExpiry)}: ${evalResult.expiringItemName}`;
+  const cls = diff <= 1
+    ? 'bg-terracotta-100 text-terracotta-600 border-terracotta-500/30'
+    : 'bg-amberwarm-100 text-amberwarm-700 border-amberwarm-500/30';
+  return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${cls}">⏰ ${escapeHtml(label)}</span>`;
+}
+
+// ---------- Header & Priority Banner ----------
+function renderHeader() {
+  const subtitle = document.getElementById('headerSubtitle');
+  if (!subtitle) return;
+  const activeCount = state.mealPool.filter(m => m.pool === 'active').length;
+  const inStockCount = state.pantry.filter(isPantryItemInStock).length;
+  subtitle.textContent = `${activeCount} active · ${state.mealPool.length} meals · ${inStockCount} in pantry`;
+}
+
+function renderNav() {
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    const isCurrent = btn.dataset.tab === activeTab;
+    btn.className = isCurrent
+      ? 'nav-btn flex flex-col items-center py-1.5 rounded-xl text-sage-700 bg-sage-50 font-semibold text-[11px] transition'
+      : 'nav-btn flex flex-col items-center py-1.5 rounded-xl text-stone-500 hover:text-stone-800 font-medium text-[11px] transition';
+  });
+}
+
+function renderPriorityBanner() {
+  const banner = document.getElementById('priorityBanner');
+  if (!banner) return;
+  const unclaimed = getUnclaimedExpiringItems();
+  if (unclaimed.length === 0) {
+    banner.classList.add('hidden');
+    banner.innerHTML = '';
+    return;
+  }
+
+  // Check if any unclaimed item has zero cookable meals (for "Move to freezer?" nudge)
+  const itemsHtml = unclaimed.map(entry => {
+    const { item, earliestDate, daysLeft, unclaimedUnits, unit } = entry;
+    const matchingCookableMeals = state.mealPool.filter(m => {
+      const ev = evaluateMealCookability(m);
+      if (!ev.cookable) return false;
+      return m.ingredients.some(ing => {
+        const res = resolveIngredientAvailability(ing, m.exactMatch);
+        return res.satisfiedByItemId === item.id;
+      });
+    });
+
+    const whenText = daysLeft < 0 ? 'expired' : daysLeft === 0 ? 'today' : `in ${daysLeft}d (${formatShortDate(earliestDate)})`;
+    const countText = unclaimedUnits > 1 ? ` (${unclaimedUnits}${unit ? ' ' + unit : ''} unclaimed)` : '';
+    const isFiltered = expiringFilterItemId === item.id;
+
+    const freezerBtn = (matchingCookableMeals.length === 0 && item.location !== 'freezer')
+      ? `<button type="button" data-action="move-to-freezer" data-value="${escapeHtml(item.id)}" class="ml-1.5 underline font-semibold text-sage-700">Move to freezer?</button>`
+      : '';
+
+    return `
+      <div class="flex flex-wrap items-center justify-between gap-1 text-xs text-amberwarm-700">
+        <div>
+          <button type="button" data-action="filter-expiring-item" data-value="${escapeHtml(item.id)}" class="font-semibold underline decoration-amberwarm-500/60 hover:text-stone-900 text-left">
+            ${escapeHtml(item.name)}${escapeHtml(countText)}
+          </button>
+          <span>— ${escapeHtml(whenText)}</span>
+          ${isFiltered ? '<span class="ml-1 text-[10px] bg-amberwarm-100 px-1.5 py-0.5 rounded font-bold">Filtered</span>' : ''}
+        </div>
+        ${freezerBtn}
+      </div>
+    `;
+  }).join('');
+
+  banner.classList.remove('hidden');
+  banner.innerHTML = `
+    <div class="flex items-center justify-between">
+      <span class="text-xs font-bold text-amberwarm-700 flex items-center gap-1.5">⏰ Unclaimed use-soon pantry items</span>
+      ${expiringFilterItemId ? '<button type="button" data-action="clear-expiring-filter" class="text-[11px] font-semibold text-stone-600 underline">Show all</button>' : ''}
+    </div>
+    <div class="space-y-1">${itemsHtml}</div>
+  `;
+}
+
+// ---------- Calendar Tab ----------
+function renderCalendarTab() {
+  const container = document.getElementById('appContent');
+  const today = getLocalTodayISO();
+  const firstOfMonth = new Date(viewYear, viewMonth, 1);
+  const startWeekday = firstOfMonth.getDay();
+  const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+  const monthLabel = firstOfMonth.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+
+  const weekdays = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
+    .map(d => `<div class="text-center text-[10px] font-bold uppercase text-stone-400 py-1">${d}</div>`)
+    .join('');
+
+  let cells = '';
+  for (let i = 0; i < startWeekday; i += 1) {
+    cells += `<div></div>`;
+  }
+  for (let day = 1; day <= daysInMonth; day += 1) {
+    const iso = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    const plannedIds = Array.isArray(state.calendarPlan[iso]) ? state.calendarPlan[iso] : [];
+    const isSelected = iso === selectedDate;
+    const isToday = iso === today;
+
+    let btnCls = 'h-10 rounded-xl flex flex-col items-center justify-center text-xs transition relative ';
+    if (isSelected) btnCls += 'bg-sage-600 text-white font-bold shadow-sm ';
+    else if (isToday) btnCls += 'bg-sage-100 text-sage-700 font-bold border border-sage-500/40 ';
+    else btnCls += 'hover:bg-stone-100 text-stone-800 ';
+
+    const dotHtml = plannedIds.length > 0
+      ? `<span class="w-1.5 h-1.5 rounded-full mt-0.5 ${isSelected ? 'bg-white' : 'bg-terracotta-500'}"></span>`
+      : `<span class="w-1.5 h-1.5 mt-0.5"></span>`;
+
+    cells += `
+      <button type="button" data-action="select-date" data-value="${iso}" class="${btnCls}">
+        <span>${day}</span>
+        ${dotHtml}
+      </button>
+    `;
+  }
+
+  const plannedIds = Array.isArray(state.calendarPlan[selectedDate]) ? state.calendarPlan[selectedDate] : [];
+  const plannedMeals = plannedIds.map(getMealById).filter(Boolean);
+  const isPastOrToday = selectedDate <= today;
+
+  // Missing ingredients across all meals planned on selectedDate
+  const dayMissingItems = [];
+  plannedMeals.forEach(meal => {
+    const ev = evaluateMealCookability(meal);
+    [...ev.missingRequiredRegular, ...ev.missingRequiredStaples].forEach(ing => {
+      const pItem = ing.pantryItemId ? getPantryItemById(ing.pantryItemId) : null;
+      dayMissingItems.push({
+        label: ing.rawText,
+        pantryItemId: pItem ? pItem.id : '',
+        pantryName: pItem ? pItem.name : parseQuantityAndText(ing.rawText).coreName
+      });
+    });
+  });
+
+  const plannedHtml = plannedMeals.length > 0
+    ? plannedMeals.map(meal => {
+        const ev = evaluateMealCookability(meal);
+        const expiryBadge = getMealExpiryBadge(meal, ev);
+        const statusBadge = ev.cookable
+          ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sage-100 text-sage-700">Cookable</span>`
+          : `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-terracotta-100 text-terracotta-600">Missing ${ev.missingRequiredRegular.length + ev.missingRequiredStaples.length}</span>`;
+        const swapNote = ev.usedSwaps.length > 0
+          ? `<p class="text-[11px] text-sage-700 mt-1">Swap active: ${escapeHtml(ev.usedSwaps.map(s => `${s.swapName} for ${parseQuantityAndText(s.rawText).coreName}`).join(', '))}</p>`
+          : '';
+
+        return `
+          <div class="p-3.5 rounded-2xl bg-white border border-stone-200 shadow-sm space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <button type="button" data-action="view-meal" data-value="${escapeHtml(meal.id)}" class="text-sm font-bold text-stone-900 hover:text-sage-700 text-left leading-snug">
+                  ${escapeHtml(meal.name)}
+                </button>
+                <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                  ${statusBadge}
+                  ${expiryBadge}
+                </div>
+              </div>
+              <button type="button" data-action="unassign-meal-date" data-value="${escapeHtml(meal.id)}|${selectedDate}" class="text-xs text-stone-400 hover:text-terracotta-600 px-1.5 py-0.5" title="Remove from day">✕</button>
+            </div>
+            ${swapNote}
+            <div class="flex flex-wrap gap-1.5 pt-1 border-t border-stone-100">
+              <button type="button" data-action="view-meal" data-value="${escapeHtml(meal.id)}" class="px-2.5 py-1 rounded-lg bg-stone-100 text-stone-700 text-xs font-semibold">Recipe</button>
+              <button type="button" data-action="mark-cooked" data-value="${escapeHtml(meal.id)}|${selectedDate}" class="px-2.5 py-1 rounded-lg bg-sage-600 text-white text-xs font-semibold">
+                ${isPastOrToday ? '✓ Cooked · Update Stock' : '✓ Made · Deduct Stock'}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('')
+    : `<div class="p-4 rounded-2xl bg-white border border-dashed border-stone-300 text-center text-xs text-stone-500">No meal planned for this day yet.</div>`;
+
+  const dayChecklistHtml = dayMissingItems.length > 0
+    ? `
+      <div class="p-3 rounded-2xl bg-terracotta-50 border border-terracotta-500/20 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-terracotta-600">Missing for ${escapeHtml(formatFriendlyDate(selectedDate))}</span>
+          <button type="button" data-action="push-day-missing-to-shop" data-value="${selectedDate}" class="px-2.5 py-1 rounded-lg bg-terracotta-600 text-white text-[11px] font-semibold">+ Shopping List</button>
+        </div>
+        <ul class="text-xs text-stone-700 space-y-0.5">
+          ${dayMissingItems.map(m => `<li>• ${escapeHtml(m.label)}</li>`).join('')}
+        </ul>
+      </div>
+    `
+    : '';
+
+  // Available meals to assign (prioritize Active Rotation, then other cookable meals)
+  const candidateMeals = [...state.mealPool].sort((a, b) => {
+    const poolRank = { active: 0, planning: 1, cookbook: 2 };
+    if (poolRank[a.pool] !== poolRank[b.pool]) return poolRank[a.pool] - poolRank[b.pool];
+    const aCook = evaluateMealCookability(a).cookable ? 0 : 1;
+    const bCook = evaluateMealCookability(b).cookable ? 0 : 1;
+    if (aCook !== bCook) return aCook - bCook;
+    return a.name.localeCompare(b.name);
+  });
+
+  const availableHtml = candidateMeals.length > 0
+    ? candidateMeals.map(meal => {
+        const ev = evaluateMealCookability(meal);
+        const alreadyOnDay = plannedIds.includes(meal.id);
+        const poolBadge = meal.pool === 'active'
+          ? `<span class="px-1.5 py-0.5 rounded bg-sage-100 text-sage-700 text-[10px] font-semibold">Active</span>`
+          : meal.pool === 'planning'
+            ? `<span class="px-1.5 py-0.5 rounded bg-amberwarm-100 text-amberwarm-700 text-[10px] font-semibold">Planning</span>`
+            : '';
+        return `
+          <div class="p-3 rounded-2xl bg-white border border-stone-200 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <button type="button" data-action="view-meal" data-value="${escapeHtml(meal.id)}" class="text-xs font-bold text-stone-900 hover:text-sage-700 text-left truncate block max-w-full">
+                ${escapeHtml(meal.name)}
+              </button>
+              <div class="flex flex-wrap items-center gap-1 mt-1">
+                ${poolBadge}
+                <span class="text-[10px] font-medium ${ev.cookable ? 'text-sage-700' : 'text-stone-400'}">
+                  ${ev.cookable ? 'Cookable' : `${ev.satisfiedCount}/${ev.total} in pantry`}
+                </span>
+                ${getMealExpiryBadge(meal, ev)}
+              </div>
+            </div>
+            <button
+              type="button"
+              data-action="assign-meal"
+              data-value="${escapeHtml(meal.id)}"
+              class="px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0 ${alreadyOnDay ? 'bg-stone-100 text-stone-500' : 'bg-sage-600 text-white hover:bg-sage-700'}"
+            >
+              ${alreadyOnDay ? 'Planned' : '+ Plan'}
+            </button>
+          </div>
+        `;
+      }).join('')
+    : `<p class="text-xs text-stone-500">No meals yet. Tap “+ Add Meal” above to create one.</p>`;
+
+  container.innerHTML = `
+    <section class="rounded-2xl bg-white border border-stone-200 p-3 shadow-sm">
+      <div class="flex items-center justify-between mb-2">
+        <button type="button" data-action="prev-month" class="w-8 h-8 rounded-full hover:bg-stone-100 text-stone-600 font-bold" aria-label="Previous month">‹</button>
+        <div class="flex items-center gap-2">
+          <h2 class="text-sm font-bold text-stone-900">${escapeHtml(monthLabel)}</h2>
+          <button type="button" data-action="go-today" class="px-2 py-0.5 rounded-full bg-sage-50 text-sage-700 text-[10px] font-semibold border border-sage-200">Today</button>
+        </div>
+        <button type="button" data-action="next-month" class="w-8 h-8 rounded-full hover:bg-stone-100 text-stone-600 font-bold" aria-label="Next month">›</button>
+      </div>
+      <div class="grid grid-cols-7 gap-1">${weekdays}${cells}</div>
+    </section>
+
+    <section class="space-y-2">
+      <div class="flex items-center justify-between">
+        <h3 class="text-xs font-bold uppercase tracking-wide text-stone-500">${escapeHtml(formatFriendlyDate(selectedDate))}</h3>
+        ${plannedMeals.length > 0 ? `<button type="button" data-action="clear-day" data-value="${selectedDate}" class="text-[11px] font-semibold text-terracotta-600 hover:underline">Clear Day</button>` : ''}
+      </div>
+      ${plannedHtml}
+      ${dayChecklistHtml}
+    </section>
+
+    <section class="space-y-2">
+      <h3 class="text-xs font-bold uppercase tracking-wide text-stone-500">Schedule a Meal</h3>
+      <div class="space-y-2">${availableHtml}</div>
+    </section>
+  `;
+}
+
+// ---------- Meals Tab (Manual Pools: Active, Planning, Cookbook) ----------
+function renderPoolTab() {
+  const container = document.getElementById('appContent');
+
+  // Collect available tags across meals + presets
+  const tagSet = new Set(PRESET_TAGS);
+  state.mealPool.forEach(m => (m.tags || []).forEach(t => tagSet.add(t)));
+
+  let filteredMeals = [...state.mealPool];
+  if (expiringFilterItemId) {
+    filteredMeals = filteredMeals.filter(m =>
+      m.ingredients.some(ing => {
+        const res = resolveIngredientAvailability(ing, m.exactMatch);
+        return res.satisfiedByItemId === expiringFilterItemId;
+      })
+    );
+  }
+  if (poolFilter === 'cookable') {
+    filteredMeals = filteredMeals.filter(m => evaluateMealCookability(m).cookable);
+  } else if (poolFilter !== 'all') {
+    filteredMeals = filteredMeals.filter(m => m.pool === poolFilter);
+  }
+  if (tagFilter) {
+    filteredMeals = filteredMeals.filter(m => (m.tags || []).includes(tagFilter));
+  }
+
+  // Missing ingredients aggregator for Planning pool shopping checklist
+  const planningMeals = state.mealPool.filter(m => m.pool === 'planning');
+  const planningMissingMap = new Map();
+  planningMeals.forEach(m => {
+    const ev = evaluateMealCookability(m);
+    [...ev.missingRequiredRegular, ...ev.missingRequiredStaples].forEach(ing => {
+      const pItem = ing.pantryItemId ? getPantryItemById(ing.pantryItemId) : null;
+      const key = pItem ? pItem.id : ing.rawText.toLowerCase();
+      if (!planningMissingMap.has(key)) {
+        planningMissingMap.set(key, {
+          pantryItemId: pItem ? pItem.id : '',
+          name: pItem ? pItem.name : ing.rawText,
+          meals: [m.name]
+        });
+      } else {
+        planningMissingMap.get(key).meals.push(m.name);
+      }
+    });
+  });
+
+  const poolTabs = [
+    { id: 'all', label: `All (${state.mealPool.length})` },
+    { id: 'active', label: `Active (${state.mealPool.filter(m => m.pool === 'active').length})` },
+    { id: 'planning', label: `Planning (${planningMeals.length})` },
+    { id: 'cookbook', label: `Cookbook (${state.mealPool.filter(m => m.pool === 'cookbook').length})` },
+    { id: 'cookable', label: `Cookable (${state.mealPool.filter(m => evaluateMealCookability(m).cookable).length})` }
+  ].map(tab => {
+    const active = poolFilter === tab.id;
+    return `<button type="button" data-action="pool-filter" data-value="${tab.id}" class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${active ? 'bg-sage-600 text-white' : 'bg-white border border-stone-200 text-stone-600'}">${escapeHtml(tab.label)}</button>`;
+  }).join('');
+
+  const tagPills = Array.from(tagSet).map(t => {
+    const active = tagFilter === t;
+    return `<button type="button" data-action="tag-filter" data-value="${escapeHtml(t)}" class="px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition ${active ? 'bg-stone-800 text-white' : 'bg-stone-100 text-stone-600'}">#${escapeHtml(t)}</button>`;
+  }).join('');
+
+  const planningChecklistHtml = (poolFilter === 'planning' || poolFilter === 'all') && planningMissingMap.size > 0
+    ? `
+      <div class="p-3.5 rounded-2xl bg-amberwarm-50 border border-amberwarm-500/30 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-xs font-bold text-amberwarm-700">Shopping Needed for Planning Pool</h3>
+            <p class="text-[11px] text-stone-600">${planningMissingMap.size} item(s) needed to make Planning meals cookable</p>
+          </div>
+          <button type="button" data-action="push-planning-to-shop" class="px-2.5 py-1.5 rounded-xl bg-amberwarm-700 text-white text-[11px] font-semibold shrink-0">+ Shopping List</button>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          ${Array.from(planningMissingMap.values()).map(item => `
+            <span class="px-2 py-0.5 rounded-lg bg-white border border-amberwarm-500/20 text-[11px] text-stone-800">
+              ${escapeHtml(item.name)}
+            </span>
+          `).join('')}
+        </div>
+      </div>
+    `
+    : '';
+
+  function renderMealCard(meal) {
+    const ev = evaluateMealCookability(meal);
+    const scheduledDates = getScheduledDatesForMeal(meal.id);
+    const expiryBadge = getMealExpiryBadge(meal, ev);
+
+    const statusBadge = ev.cookable
+      ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sage-100 text-sage-700">Cookable (${ev.satisfiedCount}/${ev.total})</span>`
+      : `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-terracotta-100 text-terracotta-600">Needs ${ev.missingRequiredRegular.length + ev.missingRequiredStaples.length}</span>`;
+
+    const matchModeBadge = meal.exactMatch
+      ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-stone-100 text-stone-600">Exact match: Yes</span>`
+      : `<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-sage-50 text-sage-700">Swaps allowed</span>`;
+
+    const scheduledBadge = scheduledDates.length > 0
+      ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-stone-800 text-white">📅 ${escapeHtml(scheduledDates.map(formatShortDate).join(', '))}</span>`
+      : '';
+
+    const tagsHtml = (meal.tags || []).length > 0
+      ? `<div class="flex flex-wrap gap-1">${meal.tags.map(t => `<span class="text-[10px] px-2 py-0.5 rounded-full bg-stone-100 text-stone-600">#${escapeHtml(t)}</span>`).join('')}</div>`
+      : '';
+
+    const swapHint = ev.usedSwaps.length > 0
+      ? `<p class="text-[11px] text-sage-700">Using swap: ${escapeHtml(ev.usedSwaps.map(s => `${s.swapName} → ${parseQuantityAndText(s.rawText).coreName}`).join('; '))}</p>`
+      : '';
+
+    return `
+      <div class="p-3.5 rounded-2xl bg-white border border-stone-200 shadow-sm space-y-2.5">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <button type="button" data-action="view-meal" data-value="${escapeHtml(meal.id)}" class="text-sm font-bold text-stone-900 hover:text-sage-700 text-left leading-snug">
+              ${escapeHtml(meal.name)}
+            </button>
+            <div class="flex flex-wrap items-center gap-1.5 mt-1">
+              ${statusBadge}
+              ${matchModeBadge}
+              ${scheduledBadge}
+              ${expiryBadge}
+            </div>
+          </div>
+          <select
+            aria-label="Move meal pool"
+            data-action="change-meal-pool"
+            data-meal-id="${escapeHtml(meal.id)}"
+            class="rounded-xl border border-stone-200 bg-stone-50 px-2 py-1 text-[11px] font-semibold text-stone-700 shrink-0"
+          >
+            <option value="active" ${meal.pool === 'active' ? 'selected' : ''} ${!ev.cookable && meal.pool !== 'active' ? 'disabled' : ''}>Active</option>
+            <option value="planning" ${meal.pool === 'planning' ? 'selected' : ''}>Planning</option>
+            <option value="cookbook" ${meal.pool === 'cookbook' ? 'selected' : ''}>Cookbook</option>
+          </select>
+        </div>
+
+        ${tagsHtml}
+        ${swapHint}
+
+        <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-stone-100">
+          <button type="button" data-action="assign-meal" data-value="${escapeHtml(meal.id)}" class="px-2.5 py-1 rounded-lg bg-sage-600 text-white text-xs font-semibold">
+            Plan (${escapeHtml(formatShortDate(selectedDate))})
+          </button>
+          ${!ev.cookable ? `<button type="button" data-action="mark-meal-cookable" data-value="${escapeHtml(meal.id)}" class="px-2.5 py-1 rounded-lg bg-amberwarm-100 text-amberwarm-700 text-xs font-semibold">Mark as Cookable</button>` : ''}
+          <button type="button" data-action="duplicate-meal" data-value="${escapeHtml(meal.id)}" class="px-2.5 py-1 rounded-lg bg-stone-100 text-stone-700 text-xs font-semibold">Duplicate</button>
+          <button type="button" data-action="edit-meal" data-value="${escapeHtml(meal.id)}" class="px-2.5 py-1 rounded-lg bg-stone-100 text-stone-700 text-xs font-semibold">Edit</button>
+          <button type="button" data-action="delete-meal" data-value="${escapeHtml(meal.id)}" class="ml-auto px-2 py-1 rounded-lg text-xs text-stone-400 hover:text-terracotta-600">Delete</button>
+        </div>
+      </div>
+    `;
+  }
+
+  let bodyHtml = '';
+  if (filteredMeals.length === 0) {
+    bodyHtml = `<div class="p-6 rounded-2xl bg-white border border-dashed border-stone-300 text-center text-xs text-stone-500">No meals match this filter.</div>`;
+  } else if (poolFilter === 'all') {
+    const sections = [
+      { key: 'active', title: 'Active Rotation (Cookable)', desc: 'Ready-to-cook meals currently in rotation' },
+      { key: 'planning', title: 'Planning / Shopping', desc: 'Meals queued up to shop for' },
+      { key: 'cookbook', title: 'Cookbook', desc: 'Saved recipes outside current rotation' }
+    ];
+    bodyHtml = sections.map(sec => {
+      const items = filteredMeals.filter(m => m.pool === sec.key);
+      return `
+        <section class="space-y-2">
+          <div>
+            <h3 class="text-xs font-bold uppercase tracking-wide text-stone-600">${sec.title} (${items.length})</h3>
+            <p class="text-[11px] text-stone-400">${sec.desc}</p>
+          </div>
+          ${items.length > 0 ? items.map(renderMealCard).join('') : `<div class="p-3 rounded-xl bg-white border border-dashed border-stone-200 text-xs text-stone-400">None in ${sec.title}</div>`}
+        </section>
+      `;
+    }).join('');
+  } else {
+    bodyHtml = `<div class="space-y-2.5">${filteredMeals.map(renderMealCard).join('')}</div>`;
+  }
+
+  container.innerHTML = `
+    <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">${poolTabs}</div>
+    <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">${tagPills}</div>
+    ${planningChecklistHtml}
+    ${bodyHtml}
+  `;
+}
+
+// ---------- Pantry, Swap Groups & Shopping Tab ----------
+function renderPantryTab() {
+  const container = document.getElementById('appContent');
+  const today = getLocalTodayISO();
+  const claims = computeCalendarLotClaims();
+
+  const inStockItems = state.pantry.filter(isPantryItemInStock);
+  const outOfStockItems = state.pantry.filter(p => !isPantryItemInStock(p));
+
+  const stockFilters = [
+    { id: 'in_stock', label: `In Stock (${inStockItems.length})` },
+    { id: 'out_of_stock', label: `Out of Stock (${outOfStockItems.length})` },
+    { id: 'swap_groups', label: `Swap Groups (${state.swapGroups.length})` },
+    { id: 'shopping', label: `Shopping List (${state.shoppingList.length})` }
+  ].map(f => {
+    const active = pantryFilter === f.id;
+    return `<button type="button" data-action="pantry-filter" data-value="${f.id}" class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${active ? 'bg-sage-600 text-white' : 'bg-white border border-stone-200 text-stone-600'}">${escapeHtml(f.label)}</button>`;
+  }).join('');
+
+  let mainSectionHtml = '';
+
+  if (pantryFilter === 'swap_groups') {
+    const groupsHtml = state.swapGroups.length > 0
+      ? state.swapGroups.map(grp => {
+          const members = grp.memberIds.map(getPantryItemById).filter(Boolean);
+          return `
+            <div class="p-3.5 rounded-2xl bg-white border border-stone-200 shadow-sm space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-sm font-bold text-stone-900">${escapeHtml(grp.name)}</h3>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" data-action="edit-swap-group" data-value="${escapeHtml(grp.id)}" class="px-2.5 py-1 rounded-lg bg-stone-100 text-stone-700 text-xs font-semibold">Edit</button>
+                  <button type="button" data-action="delete-swap-group" data-value="${escapeHtml(grp.id)}" class="px-2 py-1 rounded-lg text-xs text-stone-400 hover:text-terracotta-600">Delete</button>
+                </div>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${members.length > 0
+                  ? members.map(m => {
+                      const stocked = isPantryItemInStock(m);
+                      return `<span class="px-2.5 py-1 rounded-full text-xs font-medium border ${stocked ? 'bg-sage-50 text-sage-700 border-sage-200' : 'bg-stone-50 text-stone-400 border-stone-200 italic'}">${escapeHtml(m.name)}${stocked ? '' : ' (out)'}</span>`;
+                    }).join('')
+                  : '<span class="text-xs text-stone-400">No pantry items assigned yet.</span>'}
+              </div>
+            </div>
+          `;
+        }).join('')
+      : `<div class="p-5 rounded-2xl bg-white border border-dashed border-stone-300 text-center text-xs text-stone-500">No swap groups yet. Create one to group pantry items you freely swap in recipes.</div>`;
+
+    mainSectionHtml = `
+      <section class="space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-stone-900">Global Swap Groups</h2>
+            <p class="text-[11px] text-stone-500">Pantry items only · Each item belongs to at most one group</p>
+          </div>
+          <button type="button" data-action="open-add-swap-group" class="px-3 py-1.5 rounded-xl bg-sage-600 text-white text-xs font-semibold shrink-0">+ New Group</button>
+        </div>
+        ${groupsHtml}
+      </section>
+    `;
+  } else if (pantryFilter === 'shopping') {
+    const shopHtml = state.shoppingList.length > 0
+      ? state.shoppingList.map(entry => `
+          <div class="p-3 rounded-2xl bg-white border border-stone-200 flex items-center justify-between gap-2">
+            <label class="flex items-center gap-2.5 cursor-pointer min-w-0 flex-1">
+              <input type="checkbox" data-action="toggle-shop-checked" data-value="${escapeHtml(entry.id)}" ${entry.checked ? 'checked' : ''} class="w-4 h-4 accent-sage-600 rounded shrink-0" />
+              <span class="text-xs font-medium truncate ${entry.checked ? 'line-through text-stone-400' : 'text-stone-900'}">${escapeHtml(entry.name)}</span>
+            </label>
+            <button type="button" data-action="remove-shop-item" data-value="${escapeHtml(entry.id)}" class="text-xs text-stone-400 hover:text-terracotta-600 px-1.5">✕</button>
+          </div>
+        `).join('')
+      : `<div class="p-5 rounded-2xl bg-white border border-dashed border-stone-300 text-center text-xs text-stone-500">Your shopping list is empty. Push missing ingredients from Calendar or Planning meals, or add below.</div>`;
+
+    mainSectionHtml = `
+      <section class="space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-bold text-stone-900">Shopping & Restock List</h2>
+          ${state.shoppingList.some(i => i.checked) ? `<button type="button" data-action="restock-checked-shop" class="px-3 py-1.5 rounded-xl bg-sage-600 text-white text-xs font-semibold">Restock Checked Items</button>` : ''}
+        </div>
+        <form id="addShopItemForm" class="flex gap-2">
+          <input type="text" id="newShopItemInput" placeholder="Add item to shopping list..." class="flex-1 rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs focus:outline-none focus:border-sage-600" />
+          <button type="submit" class="px-3.5 py-2 rounded-xl bg-stone-800 text-white text-xs font-semibold">Add</button>
+        </form>
+        <div class="space-y-2">${shopHtml}</div>
+      </section>
+    `;
+  } else {
+    const isOutView = pantryFilter === 'out_of_stock';
+    const locationPills = !isOutView
+      ? `
+        <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
+          ${[
+            { id: 'all', label: 'All Locations' },
+            { id: 'fridge', label: 'Fridge' },
+            { id: 'freezer', label: 'Freezer' },
+            { id: 'pantry', label: 'Pantry' },
+            { id: 'spice_rack', label: 'Spice Rack / Staples' }
+          ].map(loc => {
+            const active = pantryLocationFilter === loc.id;
+            return `<button type="button" data-action="pantry-loc-filter" data-value="${loc.id}" class="px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap ${active ? 'bg-stone-800 text-white' : 'bg-stone-100 text-stone-600'}">${loc.label}</button>`;
+          }).join('')}
+        </div>
+      `
+      : '';
+
+    let itemsToShow = isOutView ? outOfStockItems : inStockItems;
+    if (!isOutView && pantryLocationFilter !== 'all') {
+      itemsToShow = itemsToShow.filter(p => p.location === pantryLocationFilter);
+    }
+    itemsToShow = [...itemsToShow].sort((a, b) => {
+      const expA = getEarliestExpiryForItem(a);
+      const expB = getEarliestExpiryForItem(b);
+      if (expA && expB && expA !== expB) return expA.localeCompare(expB);
+      if (expA && !expB) return -1;
+      if (!expA && expB) return 1;
+      return a.name.localeCompare(b.name);
+    });
+
+    const locLabels = {
+      fridge: 'Fridge',
+      freezer: 'Freezer',
+      pantry: 'Pantry',
+      spice_rack: 'Spice Rack'
+    };
+
+    const listHtml = itemsToShow.length > 0
+      ? itemsToShow.map(item => {
+          const stocked = isPantryItemInStock(item);
+          const group = item.swapGroupId ? getSwapGroupById(item.swapGroupId) : null;
+          const claimedUnits = claims[item.id] || 0;
+          const lotsHtml = stocked
+            ? item.lots.map(l => {
+                const diff = l.useByDate ? daysBetweenISO(today, l.useByDate) : null;
+                const expColor = diff !== null && diff <= 1
+                  ? 'text-terracotta-600 font-semibold'
+                  : diff !== null && diff <= 4
+                    ? 'text-amberwarm-700 font-semibold'
+                    : 'text-stone-500';
+                const qtyStr = l.qty !== null ? `${l.qty}${l.unit ? ' ' + l.unit : ''}` : 'In stock';
+                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-stone-50 border border-stone-200 text-[11px] ${expColor}">${escapeHtml(qtyStr)} · ${escapeHtml(formatShortDate(l.useByDate))}</span>`;
+              }).join(' ')
+            : '';
+
+          return `
+            <div class="p-3 rounded-2xl border transition ${stocked ? 'bg-white border-stone-200 shadow-sm' : 'bg-stone-50/80 border-stone-200/80 opacity-85'} space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-sm font-bold ${stocked ? 'text-stone-900' : 'text-stone-500'}">${escapeHtml(item.name)}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-stone-100 text-stone-600">${locLabels[item.location] || 'Pantry'}</span>
+                    ${!stocked ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-stone-200 text-stone-600">Out of stock</span>` : ''}
+                    ${item.isStaple ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amberwarm-50 text-amberwarm-700">${item.defaultRole === 'required' ? 'Required Staple' : 'Optional Staple'}</span>` : ''}
+                    ${group ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sage-50 text-sage-700">⇄ ${escapeHtml(group.name)}</span>` : ''}
+                  </div>
+                  ${item.notes ? `<p class="text-[11px] text-stone-500 mt-0.5">${escapeHtml(item.notes)}</p>` : ''}
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  ${stocked
+                    ? `<button type="button" data-action="mark-out-of-stock" data-value="${escapeHtml(item.id)}" class="px-2 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 text-[11px] font-semibold">Out</button>`
+                    : `<button type="button" data-action="quick-restock" data-value="${escapeHtml(item.id)}" class="px-2.5 py-1 rounded-lg bg-sage-600 text-white text-[11px] font-semibold">Restock</button>`}
+                  <button type="button" data-action="edit-pantry" data-value="${escapeHtml(item.id)}" class="px-2 py-1 rounded-lg bg-stone-100 text-stone-700 text-[11px] font-semibold">Edit</button>
+                  <button type="button" data-action="delete-pantry" data-value="${escapeHtml(item.id)}" class="px-1.5 py-1 rounded-lg text-xs text-stone-400 hover:text-terracotta-600" title="Delete permanently">✕</button>
+                </div>
+              </div>
+              ${stocked ? `
+                <div class="flex flex-wrap items-center gap-1.5">
+                  ${lotsHtml}
+                  ${claimedUnits > 0 ? `<span class="text-[10px] font-semibold text-sage-700 bg-sage-50 px-2 py-0.5 rounded-full">${claimedUnits} claimed on calendar</span>` : ''}
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }).join('')
+      : `<div class="p-5 rounded-2xl bg-white border border-dashed border-stone-300 text-center text-xs text-stone-500">${isOutView ? 'No out-of-stock items right now.' : 'No in-stock items in this location.'}</div>`;
+
+    mainSectionHtml = `
+      ${locationPills}
+      <div class="space-y-2">${listHtml}</div>
+    `;
+  }
+
+  container.innerHTML = `
+    <!-- Quick Add Pantry Item + Grocery Importer Trigger -->
+    <section class="p-3.5 rounded-2xl bg-white border border-stone-200 shadow-sm space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-xs font-bold uppercase tracking-wide text-stone-600">Add or Restock Pantry</h2>
+        <button type="button" data-action="open-importer" class="px-2.5 py-1 rounded-lg bg-sage-50 text-sage-700 border border-sage-200 text-[11px] font-semibold">
+          📋 Import Grocery List
+        </button>
+      </div>
+      <form id="pantryForm" class="space-y-2">
+        <div class="flex gap-2">
+          <input type="text" id="pantryNameInput" required placeholder="Item name (e.g., Baby spinach)" class="flex-1 rounded-xl border border-stone-300 px-3 py-2 text-xs focus:outline-none focus:border-sage-600" />
+          <select id="pantryLocationInput" class="rounded-xl border border-stone-300 bg-white px-2.5 py-2 text-xs focus:outline-none focus:border-sage-600">
+            <option value="fridge">Fridge</option>
+            <option value="freezer">Freezer</option>
+            <option value="pantry">Pantry</option>
+            <option value="spice_rack">Spice Rack</option>
+          </select>
+        </div>
+        <div class="flex gap-2">
+          <input type="text" id="pantryQtyInput" placeholder="Qty (e.g. 2 lbs, 1 bag)" class="w-1/2 rounded-xl border border-stone-300 px-3 py-1.5 text-xs focus:outline-none focus:border-sage-600" />
+          <input type="date" id="pantryDateInput" aria-label="Use-by date" class="w-1/2 rounded-xl border border-stone-300 px-2.5 py-1.5 text-xs focus:outline-none focus:border-sage-600" />
+          <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-sage-600 text-white text-xs font-semibold shrink-0">Add</button>
+        </div>
+      </form>
+    </section>
+
+    <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">${stockFilters}</div>
+    ${mainSectionHtml}
+  `;
+}
+
+// ---------- Data & Settings Tab ----------
+function renderDataTab() {
+  const container = document.getElementById('appContent');
+  const aliasEntries = Object.entries(state.importAliases || {});
+
+  const aliasesHtml = aliasEntries.length > 0
+    ? aliasEntries.map(([rawKey, targetId]) => {
+        const targetItem = getPantryItemById(targetId);
+        return `
+          <div class="flex items-center justify-between gap-2 py-1.5 border-b border-stone-100 last:border-0 text-xs">
+            <div class="truncate">
+              <span class="font-medium text-stone-700">${escapeHtml(rawKey)}</span>
+              <span class="text-stone-400 mx-1">→</span>
+              <span class="font-semibold text-sage-700">${escapeHtml(targetItem ? targetItem.name : '(deleted item)')}</span>
+            </div>
+            <button type="button" data-action="delete-import-alias" data-value="${escapeHtml(rawKey)}" class="text-stone-400 hover:text-terracotta-600 px-1.5 shrink-0">✕</button>
+          </div>
+        `;
+      }).join('')
+    : `<p class="text-xs text-stone-400">No saved import aliases yet. Confirming matches in the Grocery Importer saves them here automatically.</p>`;
+
+  container.innerHTML = `
+    <section class="p-4 rounded-2xl bg-white border border-stone-200 shadow-sm space-y-3">
+      <div>
+        <h2 class="text-sm font-bold text-stone-900">Backup & Restore</h2>
+        <p class="text-xs text-stone-500 mt-0.5">All meals, pantry lots, swap groups, and aliases live locally on this device.</p>
+      </div>
+      <div class="flex gap-2">
+        <button type="button" data-action="export-data" class="flex-1 py-2.5 rounded-xl bg-sage-600 text-white text-xs font-semibold">Export JSON</button>
+        <button type="button" data-action="import-data" class="flex-1 py-2.5 rounded-xl border border-stone-300 text-stone-700 text-xs font-semibold">Import JSON</button>
+        <input type="file" id="importFileInput" accept=".json,application/json" class="hidden" />
+      </div>
+    </section>
+
+    <section class="p-4 rounded-2xl bg-white border border-stone-200 shadow-sm space-y-2">
+      <div>
+        <h2 class="text-sm font-bold text-stone-900">Learned Grocery Import Aliases</h2>
+        <p class="text-xs text-stone-500">Confirmed mappings reused automatically on future grocery imports.</p>
+      </div>
+      <div>${aliasesHtml}</div>
+    </section>
+
+    <section class="p-4 rounded-2xl bg-white border border-stone-200 shadow-sm space-y-3">
+      <div>
+        <h2 class="text-sm font-bold text-stone-900">Reset Options</h2>
+        <p class="text-xs text-stone-500 mt-0.5">Reload the starter sample set or wipe all local data.</p>
+      </div>
+      <div class="flex gap-2">
+        <button type="button" data-action="reset-data" class="flex-1 py-2.5 rounded-xl border border-stone-300 text-stone-700 text-xs font-semibold">Load Sample Data</button>
+        <button type="button" data-action="clear-data" class="flex-1 py-2.5 rounded-xl bg-terracotta-600 text-white text-xs font-semibold">Clear All</button>
+      </div>
+    </section>
+  `;
+}
+
+// ---------- Main Render ----------
+function render() {
+  renderHeader();
+  renderPriorityBanner();
+  renderNav();
+  if (activeTab === 'pool') renderPoolTab();
+  else if (activeTab === 'pantry') renderPantryTab();
+  else if (activeTab === 'data') renderDataTab();
+  else renderCalendarTab();
+}
+
+// ---------- Modal Scroll Lock Helpers ----------
+function syncModalBodyLock() {
+  const anyOpen = ['mealModal', 'recipeModal', 'pantryModal', 'importerModal', 'swapGroupModal', 'confirmModal']
+    .some(id => !document.getElementById(id).classList.contains('hidden'));
+  document.body.classList.toggle('modal-open', anyOpen);
+}
+
+// ---------- Meal Actions ----------
+function assignMeal(mealId, date) {
+  if (!getMealById(mealId)) return;
+  const list = Array.isArray(state.calendarPlan[date]) ? state.calendarPlan[date] : [];
+  if (!list.includes(mealId)) {
+    state.calendarPlan[date] = [...list, mealId];
+  }
+  persist();
+  showToast(`Planned for ${formatFriendlyDate(date)}`);
+}
+
+function unassignMealFromDate(mealId, date) {
+  const list = Array.isArray(state.calendarPlan[date]) ? state.calendarPlan[date] : [];
+  const next = list.filter(id => id !== mealId);
+  if (next.length) state.calendarPlan[date] = next;
+  else delete state.calendarPlan[date];
+  persist();
+  showToast('Removed from date');
+}
+
+function deleteMeal(mealId) {
+  Object.keys(state.calendarPlan).forEach(date => {
+    const ids = state.calendarPlan[date];
+    if (!Array.isArray(ids)) return;
+    const next = ids.filter(id => id !== mealId);
+    if (next.length) state.calendarPlan[date] = next;
+    else delete state.calendarPlan[date];
+  });
+  state.mealPool = state.mealPool.filter(m => m.id !== mealId);
+  persist();
+  showToast('Meal deleted');
+}
+
+function duplicateMeal(mealId) {
+  const orig = getMealById(mealId);
+  if (!orig) return;
+  const copy = {
+    ...orig,
+    id: generateId('meal'),
+    name: `${orig.name} (Copy)`,
+    tags: [...(orig.tags || [])],
+    ingredients: orig.ingredients.map(ing => ({
+      ...ing,
+      id: generateId('ing'),
+      customSwapIds: [...(ing.customSwapIds || [])]
+    }))
+  };
+  state.mealPool.push(copy);
+  persist();
+  showToast('Meal duplicated');
+  openMealModal(copy);
+}
+
+function deductStockForCookedMeal(mealId) {
+  const meal = getMealById(mealId);
+  if (!meal) return;
+  let deductedCount = 0;
+
+  meal.ingredients.forEach(ing => {
+    const pItem = ing.pantryItemId ? getPantryItemById(ing.pantryItemId) : null;
+    if (pItem && pItem.isStaple) return; // Don't auto-deplete spices/oils on single meal cook
+
+    const res = resolveIngredientAvailability(ing, meal.exactMatch);
+    if (!res.satisfiedByItemId) return;
+    const targetItem = getPantryItemById(res.satisfiedByItemId);
+    if (!targetItem || targetItem.isStaple || !isPantryItemInStock(targetItem)) return;
+
+    // Sort lots FIFO (earliest expiration first)
+    targetItem.lots.sort((a, b) => {
+      if (a.useByDate && b.useByDate) return a.useByDate.localeCompare(b.useByDate);
+      if (a.useByDate) return -1;
+      if (b.useByDate) return 1;
+      return 0;
+    });
+
+    const parsed = parseQuantityAndText(ing.rawText);
+    const amountToDeduct = parsed.qty && parsed.qty > 0 ? parsed.qty : 1;
+    const firstLot = targetItem.lots[0];
+    if (!firstLot) return;
+
+    if (firstLot.qty === null) {
+      // Unquantified lot: toggle out of stock
+      targetItem.lots.shift();
+      deductedCount += 1;
+    } else if (firstLot.qty > amountToDeduct) {
+      firstLot.qty = Number((firstLot.qty - amountToDeduct).toFixed(2));
+      deductedCount += 1;
+    } else {
+      targetItem.lots.shift();
+      deductedCount += 1;
+    }
+  });
+
+  persist(false);
+  showToast(deductedCount > 0 ? `Updated stock for ${deductedCount} item(s)` : 'Marked as cooked');
+}
+
+function markMealCookable(mealId) {
+  const meal = getMealById(mealId);
+  if (!meal) return;
+  const ev = evaluateMealCookability(meal);
+  const missing = [...ev.missingRequiredRegular, ...ev.missingRequiredStaples];
+  if (missing.length === 0) {
+    showToast('Meal is already cookable');
+    return;
+  }
+
+  let added = 0;
+  missing.forEach(ing => {
+    const pItem = ing.pantryItemId ? getPantryItemById(ing.pantryItemId) : null;
+    if (pItem && !isPantryItemInStock(pItem)) {
+      const parsed = parseQuantityAndText(ing.rawText);
+      pItem.lots.push({
+        id: generateId('lot'),
+        qty: parsed.qty || 1,
+        unit: parsed.unit || '',
+        useByDate: ''
+      });
+      added += 1;
+    }
+  });
+
+  persist();
+  showToast(`Restocked ${added} missing ingredient(s)`);
+}
+
+// ---------- Add / Edit Meal Modal ----------
+function renderModalTagChips() {
+  const container = document.getElementById('mealTagChips');
+  if (!container) return;
+  container.innerHTML = PRESET_TAGS.map(tag => {
+    const selected = modalSelectedTags.has(tag);
+    return `<button type="button" data-modal-tag="${escapeHtml(tag)}" class="px-2.5 py-1 rounded-full text-[11px] font-medium transition ${selected ? 'bg-sage-600 text-white' : 'bg-white border border-stone-200 text-stone-600'}">#${escapeHtml(tag)}</button>`;
+  }).join('');
+}
+
+function renderModalQuickPickChips(filterText = '') {
+  const container = document.getElementById('pantryQuickPickChips');
+  if (!container) return;
+  const q = filterText.trim().toLowerCase();
+  const items = state.pantry
+    .filter(p => !q || p.name.toLowerCase().includes(q))
+    .slice(0, 24);
+
+  container.innerHTML = items.length > 0
+    ? items.map(p => {
+        const stocked = isPantryItemInStock(p);
+        return `<button type="button" data-quick-pick-id="${escapeHtml(p.id)}" class="px-2 py-0.5 rounded-full text-[11px] border transition ${stocked ? 'bg-sage-50 text-sage-700 border-sage-200 hover:bg-sage-100' : 'bg-white text-stone-500 border-stone-200 hover:bg-stone-100'}">+ ${escapeHtml(p.name)}</button>`;
+      }).join('')
+    : `<span class="text-[11px] text-stone-400">No matching pantry items</span>`;
+}
+
+function syncDraftsFromInputs() {
+  const rows = document.querySelectorAll('[data-draft-idx]');
+  rows.forEach(row => {
+    const idx = Number(row.dataset.draftIdx);
+    const draft = modalIngredientDrafts[idx];
+    if (!draft) return;
+    const textInput = row.querySelector('[data-field="rawText"]');
+    const linkSelect = row.querySelector('[data-field="pantryItemId"]');
+    const roleSelect = row.querySelector('[data-field="roleOverride"]');
+    if (textInput) draft.rawText = textInput.value;
+    if (linkSelect) draft.pantryItemId = linkSelect.value;
+    if (roleSelect) draft.roleOverride = roleSelect.value;
+  });
+}
+
+function renderModalIngredientRows() {
+  const container = document.getElementById('ingredientRowsContainer');
+  if (!container) return;
+
+  if (modalIngredientDrafts.length === 0) {
+    container.innerHTML = `<p class="text-xs text-stone-400 italic">No ingredient lines yet. Tap a pantry chip above or “+ Line”.</p>`;
+    return;
+  }
+
+  const pantryOptionsHtml = state.pantry
+    .slice()
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`)
+    .join('');
+
+  container.innerHTML = modalIngredientDrafts.map((draft, idx) => {
+    const customSwapBadges = (draft.customSwapIds || []).map(cid => {
+      const cItem = getPantryItemById(cid);
+      if (!cItem) return '';
+      return `
+        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sage-100 text-sage-700 text-[10px] font-semibold">
+          ⇄ ${escapeHtml(cItem.name)}
+          <button type="button" data-remove-custom-swap="${idx}|${escapeHtml(cid)}" class="hover:text-terracotta-600">✕</button>
+        </span>
+      `;
+    }).join('');
+
+    return `
+      <div data-draft-idx="${idx}" class="p-2.5 rounded-xl bg-white border border-stone-200 space-y-2">
+        <div class="flex items-center gap-1.5">
+          <input
+            type="text"
+            data-field="rawText"
+            value="${escapeHtml(draft.rawText)}"
+            placeholder="e.g., 1 lb green beans"
+            class="flex-1 rounded-lg border border-stone-300 px-2.5 py-1.5 text-xs focus:outline-none focus:border-sage-600"
+          />
+          <button type="button" data-remove-draft="${idx}" class="w-7 h-7 rounded-lg text-stone-400 hover:text-terracotta-600 text-xs font-bold shrink-0">✕</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-1.5">
+          <select data-field="pantryItemId" aria-label="Linked pantry item" class="rounded-lg border border-stone-200 bg-stone-50 px-2 py-1 text-[11px] text-stone-700">
+            <option value="">Auto-link pantry item</option>
+            ${pantryOptionsHtml.replace(`value="${escapeHtml(draft.pantryItemId)}"`, `value="${escapeHtml(draft.pantryItemId)}" selected`)}
+          </select>
+          <select data-field="roleOverride" aria-label="Cookability role" class="rounded-lg border border-stone-200 bg-stone-50 px-2 py-1 text-[11px] text-stone-700">
+            <option value="inherit" ${draft.roleOverride === 'inherit' ? 'selected' : ''}>Role: Default</option>
+            <option value="required" ${draft.roleOverride === 'required' ? 'selected' : ''}>Role: Required</option>
+            <option value="optional" ${draft.roleOverride === 'optional' ? 'selected' : ''}>Role: Optional</option>
+          </select>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          ${customSwapBadges}
+          <select data-add-custom-swap="${idx}" aria-label="Add recipe-specific swap" class="rounded-lg border border-dashed border-stone-300 bg-white px-2 py-0.5 text-[10px] text-stone-600">
+            <option value="">+ Recipe-only swap...</option>
+            ${pantryOptionsHtml}
+          </select>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function openMealModal(meal) {
+  const form = document.getElementById('mealForm');
+  form.reset();
+  document.getElementById('mealIdInput').value = meal ? meal.id : '';
+  document.getElementById('modalTitle').textContent = meal ? 'Edit Meal' : 'Add Meal';
+  document.getElementById('mealNameInput').value = meal ? meal.name : '';
+  document.getElementById('mealPoolSelect').value = meal ? meal.pool : 'cookbook';
+  document.getElementById('mealExactMatchSelect').value = meal && meal.exactMatch ? 'true' : 'false';
+  document.getElementById('recipeUrlInput').value = meal ? (meal.recipeUrl || '') : '';
+  document.getElementById('instructionsInput').value = meal ? (meal.instructions || '') : '';
+
+  modalSelectedTags = new Set();
+  const customTags = [];
+  if (meal && Array.isArray(meal.tags)) {
+    meal.tags.forEach(t => {
+      if (PRESET_TAGS.includes(t)) modalSelectedTags.add(t);
+      else customTags.push(t);
+    });
+  }
+  document.getElementById('mealCustomTagsInput').value = customTags.join(', ');
+
+  modalIngredientDrafts = meal && Array.isArray(meal.ingredients)
+    ? meal.ingredients.map(ing => ({
+        id: ing.id || generateId('ing'),
+        rawText: ing.rawText || '',
+        pantryItemId: ing.pantryItemId || '',
+        roleOverride: ing.roleOverride || 'inherit',
+        customSwapIds: [...(ing.customSwapIds || [])]
+      }))
+    : [];
+
+  renderModalTagChips();
+  renderModalQuickPickChips('');
+  renderModalIngredientRows();
+
+  document.getElementById('mealModal').classList.remove('hidden');
+  syncModalBodyLock();
+  setTimeout(() => document.getElementById('mealNameInput').focus(), 40);
+}
+
+function closeMealModal() {
+  document.getElementById('mealModal').classList.add('hidden');
+  syncModalBodyLock();
+}
+
+// ---------- Recipe Viewer Sheet ----------
+function openRecipeModal(mealId) {
+  const meal = getMealById(mealId);
+  if (!meal) return;
+  recipeModalMealId = mealId;
+  recipeShowStaples = false;
+  renderRecipeModalContent();
+  document.getElementById('recipeModal').classList.remove('hidden');
+  syncModalBodyLock();
+}
+
+function renderRecipeModalContent() {
+  const meal = getMealById(recipeModalMealId);
+  if (!meal) return;
+
+  document.getElementById('recipeModalTitle').textContent = meal.name;
+  const scheduledDates = getScheduledDatesForMeal(meal.id);
+  const metaParts = [
+    meal.pool === 'active' ? 'Active Rotation' : meal.pool === 'planning' ? 'Planning' : 'Cookbook',
+    meal.exactMatch ? 'Exact match: Yes' : 'Swaps allowed'
+  ];
+  if (scheduledDates.length > 0) {
+    metaParts.push(`Planned ${scheduledDates.map(formatFriendlyDate).join(', ')}`);
+  }
+  document.getElementById('recipeModalMeta').textContent = metaParts.join(' · ');
+
+  const ev = evaluateMealCookability(meal);
+  const regularIngs = [];
+  const stapleIngs = [];
+
+  meal.ingredients.forEach(ing => {
+    const pItem = ing.pantryItemId ? getPantryItemById(ing.pantryItemId) : null;
+    if (isIngredientStaple(ing, pItem)) stapleIngs.push(ing);
+    else regularIngs.push(ing);
+  });
+
+  function renderIngredientLine(ing) {
+    const pItem = ing.pantryItemId ? getPantryItemById(ing.pantryItemId) : null;
+    const role = getEffectiveIngredientRole(ing, pItem);
+    const res = resolveIngredientAvailability(ing, meal.exactMatch);
+
+    if (res.inStock) {
+      const swapTag = res.matchType === 'swap'
+        ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-sage-100 text-sage-700 text-[10px] font-semibold">Swap: ${escapeHtml(res.satisfiedByName)}</span>`
+        : '';
+      return `
+        <li class="flex items-start gap-2">
+          <span class="mt-0.5 w-4 h-4 shrink-0 rounded-full bg-sage-100 text-sage-700 flex items-center justify-center text-[10px] font-bold">✓</span>
+          <span class="text-stone-900">${escapeHtml(ing.rawText)}${swapTag}</span>
+        </li>
+      `;
+    }
+
+    const optBadge = role === 'optional'
+      ? `<span class="ml-1.5 text-[10px] not-italic text-stone-400">(optional)</span>`
+      : '';
+    return `
+      <li class="flex items-start gap-2">
+        <span class="mt-0.5 w-4 h-4 shrink-0 rounded-full bg-stone-100 text-stone-400 flex items-center justify-center text-[10px]">•</span>
+        <span class="italic text-stone-400">${escapeHtml(ing.rawText)}${optBadge}</span>
+      </li>
+    `;
+  }
+
+  const hasHiddenMissingRequiredStaple = !recipeShowStaples && ev.missingRequiredStaples.length > 0;
+  const toggleLabelCls = hasHiddenMissingRequiredStaple
+    ? 'italic text-stone-400'
+    : 'text-sage-700 font-semibold';
+
+  const staplesToggleHtml = stapleIngs.length > 0
+    ? `
+      <div class="pt-2 border-t border-stone-100 space-y-2">
+        <button type="button" id="toggleRecipeStaplesBtn" class="text-xs underline underline-offset-2 ${toggleLabelCls}">
+          ${recipeShowStaples ? 'Hide' : 'Show'} spices, oils & staples (${stapleIngs.length})
+        </button>
+        ${recipeShowStaples ? `<ul class="space-y-1.5">${stapleIngs.map(renderIngredientLine).join('')}</ul>` : ''}
+      </div>
+    `
+    : '';
+
+  const missingCount = ev.missingRequiredRegular.length + ev.missingRequiredStaples.length;
+  const missingActionsHtml = missingCount > 0
+    ? `
+      <div class="p-3 rounded-xl bg-terracotta-50 border border-terracotta-500/20 flex items-center justify-between gap-2">
+        <span class="text-xs text-terracotta-600 font-medium">${missingCount} required ingredient(s) missing</span>
+        <div class="flex gap-1.5 shrink-0">
+          <button type="button" data-action="push-meal-missing-to-shop" data-value="${escapeHtml(meal.id)}" class="px-2.5 py-1 rounded-lg bg-white border border-terracotta-500/30 text-terracotta-600 text-[11px] font-semibold">+ Shop</button>
+          <button type="button" data-action="mark-meal-cookable-modal" data-value="${escapeHtml(meal.id)}" class="px-2.5 py-1 rounded-lg bg-sage-600 text-white text-[11px] font-semibold">Mark Cookable</button>
+        </div>
+      </div>
+    `
+    : '';
+
+  const ingredientsSection = meal.ingredients.length > 0
+    ? `
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-bold uppercase tracking-wide text-stone-500">Ingredients</h3>
+          <span class="text-xs font-semibold ${ev.cookable ? 'text-sage-700' : 'text-stone-500'}">${ev.satisfiedCount}/${ev.total} available</span>
+        </div>
+        <ul class="space-y-1.5">${regularIngs.map(renderIngredientLine).join('')}</ul>
+        ${staplesToggleHtml}
+        ${missingActionsHtml}
+      </div>
+    `
+    : '';
+
+  const instructionsSection = meal.instructions
+    ? `
+      <div class="space-y-1.5">
+        <h3 class="text-xs font-bold uppercase tracking-wide text-stone-500">Instructions</h3>
+        <p class="text-xs text-stone-700 whitespace-pre-line leading-relaxed">${escapeHtml(meal.instructions)}</p>
+      </div>
+    `
+    : '';
+
+  const linkSection = meal.recipeUrl && isSafeUrl(meal.recipeUrl)
+    ? `<a href="${escapeHtml(meal.recipeUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs text-sage-700 font-semibold underline underline-offset-2">Open full recipe ↗</a>`
+    : '';
+
+  document.getElementById('recipeModalBody').innerHTML =
+    [ingredientsSection, instructionsSection, linkSection].filter(Boolean).join('')
+    || `<p class="text-xs text-stone-500">No ingredients or instructions yet. Tap “Edit Meal” to add some.</p>`;
+}
+
+function closeRecipeModal() {
+  document.getElementById('recipeModal').classList.add('hidden');
+  recipeModalMealId = null;
+  syncModalBodyLock();
+}
+
+// ---------- Pantry Edit & Lots Modal ----------
+let modalPantryLotsDraft = [];
+
+function renderModalPantryLots() {
+  const container = document.getElementById('pantryLotsContainer');
+  if (!container) return;
+  if (modalPantryLotsDraft.length === 0) {
+    container.innerHTML = `<p class="text-xs text-stone-500 italic">Out of stock (0 lots). Tap “+ Lot” to add stock.</p>`;
+    return;
+  }
+  container.innerHTML = modalPantryLotsDraft.map((lot, idx) => `
+    <div data-lot-idx="${idx}" class="p-2.5 rounded-xl bg-white border border-stone-200 flex items-center gap-1.5">
+      <input type="number" step="any" min="0" data-lot-field="qty" value="${lot.qty !== null ? escapeHtml(lot.qty) : ''}" placeholder="Qty" class="w-16 rounded-lg border border-stone-300 px-2 py-1 text-xs" />
+      <input type="text" data-lot-field="unit" value="${escapeHtml(lot.unit)}" placeholder="Unit" class="w-20 rounded-lg border border-stone-300 px-2 py-1 text-xs" />
+      <input type="date" data-lot-field="useByDate" value="${escapeHtml(lot.useByDate)}" class="flex-1 rounded-lg border border-stone-300 px-2 py-1 text-xs" />
+      <button type="button" data-remove-lot="${idx}" class="w-7 h-7 rounded-lg text-stone-400 hover:text-terracotta-600 font-bold text-xs shrink-0">✕</button>
+    </div>
+  `).join('');
+}
+
+function syncPantryLotsFromInputs() {
+  document.querySelectorAll('[data-lot-idx]').forEach(row => {
+    const idx = Number(row.dataset.lotIdx);
+    const lot = modalPantryLotsDraft[idx];
+    if (!lot) return;
+    const qtyVal = row.querySelector('[data-lot-field="qty"]').value.trim();
+    lot.qty = qtyVal === '' ? null : Number(qtyVal);
+    lot.unit = row.querySelector('[data-lot-field="unit"]').value.trim();
+    lot.useByDate = row.querySelector('[data-lot-field="useByDate"]').value;
+  });
+}
+
+function openPantryModal(item) {
+  if (!item) return;
+  document.getElementById('editPantryIdInput').value = item.id;
+  document.getElementById('editPantryNameInput').value = item.name;
+  document.getElementById('editPantryLocationInput').value = item.location;
+  document.getElementById('editPantryIsStapleInput').checked = !!item.isStaple;
+  document.getElementById('editPantryRoleInput').value = item.defaultRole || 'optional';
+  document.getElementById('editPantryNotesInput').value = item.notes || '';
+
+  const groupSelect = document.getElementById('editPantrySwapGroupInput');
+  groupSelect.innerHTML = `<option value="">None</option>` + state.swapGroups.map(g =>
+    `<option value="${escapeHtml(g.id)}" ${item.swapGroupId === g.id ? 'selected' : ''}>${escapeHtml(g.name)}</option>`
+  ).join('');
+
+  modalPantryLotsDraft = item.lots.map(l => ({ ...l }));
+  renderModalPantryLots();
+
+  document.getElementById('pantryModal').classList.remove('hidden');
+  syncModalBodyLock();
+}
+
+function closePantryModal() {
+  document.getElementById('pantryModal').classList.add('hidden');
+  syncModalBodyLock();
+}
+
+// ---------- Swap Group Editor Modal ----------
+function openSwapGroupModal(group) {
+  document.getElementById('swapGroupIdInput').value = group ? group.id : '';
+  document.getElementById('swapGroupModalTitle').textContent = group ? 'Edit Swap Group' : 'New Swap Group';
+  document.getElementById('swapGroupNameInput').value = group ? group.name : '';
+
+  const currentGroupId = group ? group.id : '';
+  const listEl = document.getElementById('swapGroupMembersList');
+  const sortedPantry = [...state.pantry].sort((a, b) => a.name.localeCompare(b.name));
+
+  listEl.innerHTML = sortedPantry.length > 0
+    ? sortedPantry.map(p => {
+        const inThisGroup = group ? group.memberIds.includes(p.id) : false;
+        const otherGroup = p.swapGroupId && p.swapGroupId !== currentGroupId ? getSwapGroupById(p.swapGroupId) : null;
+        const stocked = isPantryItemInStock(p);
+
+        return `
+          <label class="flex items-center justify-between gap-2 p-1.5 rounded-lg ${otherGroup ? 'opacity-50' : 'hover:bg-white cursor-pointer'}">
+            <div class="flex items-center gap-2 min-w-0">
+              <input
+                type="checkbox"
+                name="swapMember"
+                value="${escapeHtml(p.id)}"
+                ${inThisGroup ? 'checked' : ''}
+                ${otherGroup ? 'disabled' : ''}
+                class="w-4 h-4 accent-sage-600 rounded shrink-0"
+              />
+              <span class="text-xs font-medium text-stone-800 truncate">${escapeHtml(p.name)}</span>
+            </div>
+            <span class="text-[10px] text-stone-400 shrink-0">
+              ${otherGroup ? `In: ${escapeHtml(otherGroup.name)}` : (stocked ? 'In stock' : 'Out of stock')}
+            </span>
+          </label>
+        `;
+      }).join('')
+    : `<p class="text-xs text-stone-400">Add items to your Pantry first before creating swap groups.</p>`;
+
+  document.getElementById('swapGroupModal').classList.remove('hidden');
+  syncModalBodyLock();
+}
+
+function closeSwapGroupModal() {
+  document.getElementById('swapGroupModal').classList.add('hidden');
+  syncModalBodyLock();
+}
+
+// ---------- Staged Grocery List Importer (Preview -> Review -> Commit) ----------
+function parseGroceryLinesToReviewRows(rawText) {
+  const lines = rawText.split('\n').map(s => s.trim()).filter(Boolean);
+  return lines.map((line, idx) => {
+    const parsed = parseQuantityAndText(line);
+    const lowerCore = parsed.coreName.toLowerCase();
+    const normCore = normalizeIngredientCore(line);
+
+    // 1. Check saved user importAliases first
+    if (state.importAliases[lowerCore] && getPantryItemById(state.importAliases[lowerCore])) {
+      const target = getPantryItemById(state.importAliases[lowerCore]);
+      return {
+        rowId: `imp-${idx}`,
+        rawLine: line,
+        qty: parsed.qty || 1,
+        unit: parsed.unit || '',
+        useByDate: '',
+        location: target.location,
+        action: 'match',
+        targetPantryId: target.id,
+        newName: parsed.coreName,
+        flagReason: 'Matched via saved alias',
+        needsReview: false,
+        saveAlias: false
+      };
+    }
+
+    // 2. Check exact / word-boundary pantry matches (guarding form modifiers)
+    const exactMatches = state.pantry.filter(p => {
+      if (hasFormModifierMismatch(line, p.name)) return false;
+      return normalizeIngredientCore(p.name) === normCore;
+    });
+
+    if (exactMatches.length === 1) {
+      return {
+        rowId: `imp-${idx}`,
+        rawLine: line,
+        qty: parsed.qty || 1,
+        unit: parsed.unit || '',
+        useByDate: '',
+        location: exactMatches[0].location,
+        action: 'match',
+        targetPantryId: exactMatches[0].id,
+        newName: parsed.coreName,
+        flagReason: 'Exact pantry match',
+        needsReview: false,
+        saveAlias: false
+      };
+    }
+
+    // 3. Check partial / ambiguous word-boundary matches (e.g. "potatoes" matching multiple varieties)
+    const broadMatches = state.pantry.filter(p => {
+      if (hasFormModifierMismatch(line, p.name)) return false;
+      return isWordBoundaryMatch(normCore, normalizeIngredientCore(p.name));
+    });
+
+    if (broadMatches.length > 1) {
+      return {
+        rowId: `imp-${idx}`,
+        rawLine: line,
+        qty: parsed.qty || 1,
+        unit: parsed.unit || '',
+        useByDate: '',
+        location: broadMatches[0].location,
+        action: 'match',
+        targetPantryId: broadMatches[0].id,
+        newName: parsed.coreName,
+        flagReason: `Ambiguous: matches ${broadMatches.length} pantry items — verify`,
+        needsReview: true,
+        saveAlias: true
+      };
+    }
+
+    if (broadMatches.length === 1) {
+      const isClose = normalizeIngredientCore(broadMatches[0].name) === normCore;
+      return {
+        rowId: `imp-${idx}`,
+        rawLine: line,
+        qty: parsed.qty || 1,
+        unit: parsed.unit || '',
+        useByDate: '',
+        location: broadMatches[0].location,
+        action: 'match',
+        targetPantryId: broadMatches[0].id,
+        newName: parsed.coreName,
+        flagReason: isClose ? 'Pantry match' : `Near match (${broadMatches[0].name}) — confirm`,
+        needsReview: !isClose,
+        saveAlias: !isClose
+      };
+    }
+
+    // 4. Form-modifier warning check (e.g., "lemon juice" when "lemons" exists)
+    const formConflict = state.pantry.find(p =>
+      hasFormModifierMismatch(line, p.name) &&
+      isWordBoundaryMatch(
+        normCore.split(' ').filter(w => !FORM_MODIFIERS.includes(w)).join(' '),
+        normalizeIngredientCore(p.name).split(' ').filter(w => !FORM_MODIFIERS.includes(w)).join(' ')
+      )
+    );
+
+    const looksCutOff = parsed.coreName.length <= 3 || /[^a-z0-9\s)]$/i.test(parsed.coreName);
+
+    return {
+      rowId: `imp-${idx}`,
+      rawLine: line,
+      qty: parsed.qty || 1,
+      unit: parsed.unit || '',
+      useByDate: '',
+      location: 'pantry',
+      action: 'create',
+      targetPantryId: '',
+      newName: parsed.coreName.charAt(0).toUpperCase() + parsed.coreName.slice(1),
+      flagReason: formConflict
+        ? `Form differs from "${formConflict.name}" — creating separate item`
+        : looksCutOff
+          ? 'Short/cut-off text — check spelling'
+          : 'New pantry item',
+      needsReview: !!formConflict || looksCutOff,
+      saveAlias: false
+    };
+  });
+}
+
+function openImporterModal() {
+  importerStage = { step: 'input', rawText: '', rows: [] };
+  renderImporterModal();
+  document.getElementById('importerModal').classList.remove('hidden');
+  syncModalBodyLock();
+}
+
+function closeImporterModal() {
+  document.getElementById('importerModal').classList.add('hidden');
+  syncModalBodyLock();
+}
+
+function renderImporterModal() {
+  const body = document.getElementById('importerBody');
+  if (!body) return;
+
+  if (importerStage.step === 'input') {
+    body.innerHTML = `
+      <div class="space-y-3">
+        <p class="text-xs text-stone-600 leading-relaxed">
+          Paste your grocery list or receipt items (one per line). You will review every match, quantity, and expiration date before anything updates.
+        </p>
+        <textarea
+          id="importerRawTextarea"
+          rows="7"
+          placeholder="2 lbs chicken breast&#10;1 head fresh broccoli crowns&#10;2 cans black beans&#10;1 bag baby spinach"
+          class="w-full rounded-2xl border border-stone-300 p-3 text-xs focus:outline-none focus:border-sage-600"
+        >${escapeHtml(importerStage.rawText)}</textarea>
+        <div class="flex gap-2">
+          <button type="button" id="cancelImporterInputBtn" class="flex-1 py-2.5 rounded-xl border border-stone-300 text-stone-700 text-xs font-semibold">Cancel</button>
+          <button type="button" id="parseImporterBtn" class="flex-1 py-2.5 rounded-xl bg-sage-600 text-white text-xs font-semibold">Preview Matches →</button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  const pantryOptions = state.pantry
+    .slice()
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`)
+    .join('');
+
+  const rowsHtml = importerStage.rows.map((row, idx) => `
+    <div data-imp-idx="${idx}" class="p-3 rounded-2xl border ${row.needsReview ? 'bg-amberwarm-50/70 border-amberwarm-500/40' : 'bg-stone-50 border-stone-200'} space-y-2">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <span class="text-xs font-bold text-stone-900">${escapeHtml(row.rawLine)}</span>
+          <p class="text-[11px] ${row.needsReview ? 'text-amberwarm-700 font-semibold' : 'text-stone-500'}">${escapeHtml(row.flagReason)}</p>
+        </div>
+        <button type="button" data-remove-imp-row="${idx}" class="text-xs text-stone-400 hover:text-terracotta-600">✕</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-1.5">
+        <select data-imp-field="action" class="rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs">
+          <option value="match" ${row.action === 'match' ? 'selected' : ''}>Restock Existing</option>
+          <option value="create" ${row.action === 'create' ? 'selected' : ''}>Create New Item</option>
+          <option value="skip" ${row.action === 'skip' ? 'selected' : ''}>Skip</option>
+        </select>
+        ${row.action === 'match' ? `
+          <select data-imp-field="targetPantryId" class="rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs">
+            <option value="">Choose item...</option>
+            ${pantryOptions.replace(`value="${escapeHtml(row.targetPantryId)}"`, `value="${escapeHtml(row.targetPantryId)}" selected`)}
+          </select>
+        ` : row.action === 'create' ? `
+          <input type="text" data-imp-field="newName" value="${escapeHtml(row.newName)}" class="rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs" />
+        ` : `<div></div>`}
+      </div>
+
+      ${row.action !== 'skip' ? `
+        <div class="flex items-center gap-1.5">
+          <input type="number" step="any" min="0" data-imp-field="qty" value="${escapeHtml(row.qty)}" placeholder="Qty" class="w-16 rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs" />
+          <input type="text" data-imp-field="unit" value="${escapeHtml(row.unit)}" placeholder="Unit" class="w-20 rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs" />
+          <input type="date" data-imp-field="useByDate" value="${escapeHtml(row.useByDate)}" class="flex-1 rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs" />
+        </div>
+      ` : ''}
+
+      ${row.action === 'match' && row.targetPantryId ? `
+        <label class="flex items-center gap-1.5 text-[11px] text-stone-600 cursor-pointer">
+          <input type="checkbox" data-imp-field="saveAlias" ${row.saveAlias ? 'checked' : ''} class="accent-sage-600 rounded" />
+          Remember "${escapeHtml(parseQuantityAndText(row.rawLine).coreName)}" for future imports
+        </label>
+      ` : ''}
+    </div>
+  `).join('');
+
+  body.innerHTML = `
+    <div class="space-y-3">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-bold text-stone-700">${importerStage.rows.length} parsed line(s)</span>
+        <button type="button" id="backToImporterInputBtn" class="text-xs text-sage-700 font-semibold underline">← Edit text</button>
+      </div>
+      <div class="space-y-2.5">${rowsHtml}</div>
+      <div class="pt-2 pb-6 flex gap-2">
+        <button type="button" id="cancelImporterReviewBtn" class="flex-1 py-2.5 rounded-xl border border-stone-300 text-stone-700 text-xs font-semibold">Cancel</button>
+        <button type="button" id="commitImporterBtn" class="flex-1 py-2.5 rounded-xl bg-sage-600 text-white text-xs font-semibold">Commit to Pantry</button>
+      </div>
+    </div>
+  `;
+}
+
+function syncImporterRowsFromDom() {
+  document.querySelectorAll('[data-imp-idx]').forEach(card => {
+    const idx = Number(card.dataset.impIdx);
+    const row = importerStage.rows[idx];
+    if (!row) return;
+    const actionEl = card.querySelector('[data-imp-field="action"]');
+    const targetEl = card.querySelector('[data-imp-field="targetPantryId"]');
+    const newNameEl = card.querySelector('[data-imp-field="newName"]');
+    const qtyEl = card.querySelector('[data-imp-field="qty"]');
+    const unitEl = card.querySelector('[data-imp-field="unit"]');
+    const dateEl = card.querySelector('[data-imp-field="useByDate"]');
+    const aliasEl = card.querySelector('[data-imp-field="saveAlias"]');
+
+    if (actionEl) row.action = actionEl.value;
+    if (targetEl) row.targetPantryId = targetEl.value;
+    if (newNameEl) row.newName = newNameEl.value.trim();
+    if (qtyEl) row.qty = qtyEl.value === '' ? null : Number(qtyEl.value);
+    if (unitEl) row.unit = unitEl.value.trim();
+    if (dateEl) row.useByDate = dateEl.value;
+    if (aliasEl) row.saveAlias = aliasEl.checked;
+  });
+}
+
+function commitImporterRows() {
+  syncImporterRowsFromDom();
+  let committed = 0;
+
+  importerStage.rows.forEach(row => {
+    if (row.action === 'skip') return;
+    if (row.action === 'match' && row.targetPantryId) {
+      const pItem = getPantryItemById(row.targetPantryId);
+      if (!pItem) return;
+      pItem.lots.push({
+        id: generateId('lot'),
+        qty: row.qty,
+        unit: row.unit,
+        useByDate: row.useByDate
+      });
+      if (row.saveAlias) {
+        const aliasKey = parseQuantityAndText(row.rawLine).coreName.toLowerCase();
+        if (aliasKey) state.importAliases[aliasKey] = pItem.id;
+      }
+      committed += 1;
+    } else if (row.action === 'create' && row.newName) {
+      state.pantry.push({
+        id: generateId('pan'),
+        name: row.newName,
+        location: row.location || 'pantry',
+        isStaple: false,
+        defaultRole: 'required',
+        swapGroupId: '',
+        notes: '',
+        lots: [{
+          id: generateId('lot'),
+          qty: row.qty,
+          unit: row.unit,
+          useByDate: row.useByDate
+        }]
+      });
+      committed += 1;
+    }
+  });
+
+  closeImporterModal();
+  persist();
+  showToast(`Added ${committed} item(s) to pantry`);
+}
+
+// ---------- Confirm Modal ----------
+function openConfirm({ title, message, okLabel = 'Confirm', onConfirm }) {
+  document.getElementById('confirmTitle').textContent = title;
+  document.getElementById('confirmMessage').textContent = message;
+  document.getElementById('confirmOkBtn').textContent = okLabel;
+  pendingConfirmAction = onConfirm;
+  document.getElementById('confirmModal').classList.remove('hidden');
+  syncModalBodyLock();
+}
+
+function closeConfirm() {
+  pendingConfirmAction = null;
+  document.getElementById('confirmModal').classList.add('hidden');
+  syncModalBodyLock();
+}
+
+// ---------- Data Export / Import ----------
+function exportData() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `mise-en-place-backup-${getLocalTodayISO()}.json`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast('Backup downloaded');
+}
+
+function importDataFromFile(file) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      if (!parsed || !Array.isArray(parsed.mealPool) || typeof parsed.calendarPlan !== 'object' || parsed.calendarPlan === null) {
+        throw new Error('Invalid backup file');
+      }
+      const hydrated = migrateAndHydrateState(parsed);
+      openConfirm({
+        title: 'Replace current data?',
+        message: `This backup has ${hydrated.mealPool.length} meals and ${hydrated.pantry.length} pantry items. Your current data will be replaced.`,
+        okLabel: 'Import',
+        onConfirm: () => {
+          state = hydrated;
+          persist();
+          showToast('Backup imported');
+        }
+      });
+    } catch (err) {
+      console.warn('Import failed:', err);
+      showToast('That file is not a valid backup');
+    }
+  };
+  reader.onerror = () => showToast('Could not read that file');
+  reader.readAsText(file);
+}
+
+// ---------- Global Event Listeners ----------
+document.querySelectorAll('.nav-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    activeTab = btn.dataset.tab;
+    render();
+    window.scrollTo({ top: 0 });
+  });
+});
+
+document.getElementById('quickAddBtn').addEventListener('click', () => openMealModal(null));
+document.getElementById('closeModalBtn').addEventListener('click', closeMealModal);
+document.getElementById('cancelModalBtn').addEventListener('click', closeMealModal);
+
+document.getElementById('mealModal').addEventListener('click', e => {
+  const tagBtn = e.target.closest('[data-modal-tag]');
+  if (tagBtn) {
+    const t = tagBtn.dataset.modalTag;
+    if (modalSelectedTags.has(t)) modalSelectedTags.delete(t);
+    else modalSelectedTags.add(t);
+    renderModalTagChips();
+    return;
+  }
+
+  const pickBtn = e.target.closest('[data-quick-pick-id]');
+  if (pickBtn) {
+    syncDraftsFromInputs();
+    const pid = pickBtn.dataset.quickPickId;
+    const pItem = getPantryItemById(pid);
+    if (pItem) {
+      modalIngredientDrafts.push({
+        id: generateId('ing'),
+        rawText: pItem.name,
+        pantryItemId: pItem.id,
+        roleOverride: 'inherit',
+        customSwapIds: []
+      });
+      renderModalIngredientRows();
+    }
+    return;
+  }
+
+  const removeDraftBtn = e.target.closest('[data-remove-draft]');
+  if (removeDraftBtn) {
+    syncDraftsFromInputs();
+    modalIngredientDrafts.splice(Number(removeDraftBtn.dataset.removeDraft), 1);
+    renderModalIngredientRows();
+    return;
+  }
+
+  const removeSwapBtn = e.target.closest('[data-remove-custom-swap]');
+  if (removeSwapBtn) {
+    syncDraftsFromInputs();
+    const [idxStr, cid] = removeSwapBtn.dataset.removeCustomSwap.split('|');
+    const draft = modalIngredientDrafts[Number(idxStr)];
+    if (draft) {
+      draft.customSwapIds = draft.customSwapIds.filter(id => id !== cid);
+      renderModalIngredientRows();
+    }
+  }
+});
+
+document.getElementById('mealModal').addEventListener('change', e => {
+  const swapSelect = e.target.closest('[data-add-custom-swap]');
+  if (swapSelect && swapSelect.value) {
+    syncDraftsFromInputs();
+    const idx = Number(swapSelect.dataset.addCustomSwap);
+    const draft = modalIngredientDrafts[idx];
+    if (draft && !draft.customSwapIds.includes(swapSelect.value)) {
+      draft.customSwapIds.push(swapSelect.value);
+    }
+    renderModalIngredientRows();
+  }
+});
+
+document.getElementById('quickPickFilterInput').addEventListener('input', e => {
+  renderModalQuickPickChips(e.target.value);
+});
+
+document.getElementById('addIngredientLineBtn').addEventListener('click', () => {
+  syncDraftsFromInputs();
+  modalIngredientDrafts.push({
+    id: generateId('ing'),
+    rawText: '',
+    pantryItemId: '',
+    roleOverride: 'inherit',
+    customSwapIds: []
+  });
+  renderModalIngredientRows();
+});
+
+document.getElementById('appendBulkIngredientsBtn').addEventListener('click', () => {
+  syncDraftsFromInputs();
+  const bulkEl = document.getElementById('bulkIngredientsInput');
+  const lines = bulkEl.value.split('\n').map(s => s.trim()).filter(Boolean);
+  lines.forEach(line => {
+    const norm = normalizeIngredientCore(line);
+    const matched = state.pantry.find(p => {
+      if (hasFormModifierMismatch(line, p.name)) return false;
+      return isWordBoundaryMatch(norm, normalizeIngredientCore(p.name));
+    });
+    modalIngredientDrafts.push({
+      id: generateId('ing'),
+      rawText: line,
+      pantryItemId: matched ? matched.id : '',
+      roleOverride: 'inherit',
+      customSwapIds: []
+    });
+  });
+  bulkEl.value = '';
+  renderModalIngredientRows();
+  showToast(`Added ${lines.length} line(s)`);
+});
+
+document.getElementById('mealForm').addEventListener('submit', e => {
+  e.preventDefault();
+  syncDraftsFromInputs();
+  const name = document.getElementById('mealNameInput').value.trim();
+  if (!name) return;
+
+  const customTags = document.getElementById('mealCustomTagsInput').value
+    .split(',')
+    .map(t => t.trim().toLowerCase().replace(/^#/, ''))
+    .filter(Boolean);
+  const allTags = Array.from(new Set([...modalSelectedTags, ...customTags]));
+
+  // Resolve any unlinked ingredient drafts to canonical pantry IDs (auto-creating out-of-stock stubs)
+  const finalIngredients = modalIngredientDrafts
+    .filter(d => d.rawText && d.rawText.trim())
+    .map(d => {
+      const rawText = d.rawText.trim();
+      let pid = d.pantryItemId;
+      if (!pid || !getPantryItemById(pid)) {
+        const norm = normalizeIngredientCore(rawText);
+        const found = state.pantry.find(p => {
+          if (hasFormModifierMismatch(rawText, p.name)) return false;
+          return isWordBoundaryMatch(norm, normalizeIngredientCore(p.name));
+        });
+        if (found) {
+          pid = found.id;
+        } else {
+          const parsed = parseQuantityAndText(rawText);
+          const stubName = parsed.coreName
+            ? parsed.coreName.charAt(0).toUpperCase() + parsed.coreName.slice(1)
+            : rawText;
+          const stub = {
+            id: generateId('pan'),
+            name: stubName,
+            location: 'pantry',
+            isStaple: false,
+            defaultRole: 'required',
+            swapGroupId: '',
+            notes: '',
+            lots: []
+          };
+          state.pantry.push(stub);
+          pid = stub.id;
+        }
+      }
+      return {
+        id: d.id || generateId('ing'),
+        rawText,
+        pantryItemId: pid,
+        roleOverride: d.roleOverride || 'inherit',
+        customSwapIds: Array.isArray(d.customSwapIds) ? d.customSwapIds : []
+      };
+    });
+
+  const requestedPool = document.getElementById('mealPoolSelect').value;
+  const exactMatch = document.getElementById('mealExactMatchSelect').value === 'true';
+  const recipeUrl = document.getElementById('recipeUrlInput').value.trim();
+  const instructions = document.getElementById('instructionsInput').value.trim();
+
+  const existingId = document.getElementById('mealIdInput').value;
+  const existing = existingId ? getMealById(existingId) : null;
+
+  if (existing) {
+    Object.assign(existing, {
+      name,
+      pool: requestedPool,
+      exactMatch,
+      tags: allTags,
+      recipeUrl,
+      instructions,
+      ingredients: finalIngredients
+    });
+    showToast('Meal updated');
+  } else {
+    state.mealPool.push({
+      id: generateId('meal'),
+      name,
+      pool: requestedPool,
+      exactMatch,
+      tags: allTags,
+      recipeUrl,
+      instructions,
+      ingredients: finalIngredients
+    });
+    showToast('Meal added');
+  }
+
+  closeMealModal();
+  persist(false);
+});
+
+// Recipe modal events
+document.getElementById('closeRecipeBtn').addEventListener('click', closeRecipeModal);
+document.getElementById('recipeDoneBtn').addEventListener('click', closeRecipeModal);
+document.getElementById('recipeDuplicateBtn').addEventListener('click', () => {
+  const id = recipeModalMealId;
+  closeRecipeModal();
+  if (id) duplicateMeal(id);
+});
+document.getElementById('recipeEditBtn').addEventListener('click', () => {
+  const meal = getMealById(recipeModalMealId);
+  closeRecipeModal();
+  if (meal) openMealModal(meal);
+});
+document.getElementById('recipeModalBody').addEventListener('click', e => {
+  if (e.target.id === 'toggleRecipeStaplesBtn') {
+    recipeShowStaples = !recipeShowStaples;
+    renderRecipeModalContent();
+    return;
+  }
+  const btn = e.target.closest('[data-action]');
+  if (!btn) return;
+  const { action, value } = btn.dataset;
+  if (action === 'mark-meal-cookable-modal') {
+    markMealCookable(value);
+    renderRecipeModalContent();
+  } else if (action === 'push-meal-missing-to-shop') {
+    const meal = getMealById(value);
+    if (!meal) return;
+    const ev = evaluateMealCookability(meal);
+    let added = 0;
+    [...ev.missingRequiredRegular, ...ev.missingRequiredStaples].forEach(ing => {
+      const pItem = ing.pantryItemId ? getPantryItemById(ing.pantryItemId) : null;
+      const label = pItem ? pItem.name : parseQuantityAndText(ing.rawText).coreName;
+      if (!state.shoppingList.some(s => s.name.toLowerCase() === label.toLowerCase())) {
+        state.shoppingList.push({ id: generateId('shop'), name: label, pantryItemId: pItem ? pItem.id : '', checked: false });
+        added += 1;
+      }
+    });
+    persist();
+    showToast(`Added ${added} item(s) to shopping list`);
+  }
+});
+
+// Pantry modal events
+document.getElementById('closePantryModalBtn').addEventListener('click', closePantryModal);
+document.getElementById('cancelPantryModalBtn').addEventListener('click', closePantryModal);
+document.getElementById('addPantryLotBtn').addEventListener('click', () => {
+  syncPantryLotsFromInputs();
+  modalPantryLotsDraft.push({ id: generateId('lot'), qty: 1, unit: '', useByDate: '' });
+  renderModalPantryLots();
+});
+document.getElementById('pantryLotsContainer').addEventListener('click', e => {
+  const rm = e.target.closest('[data-remove-lot]');
+  if (rm) {
+    syncPantryLotsFromInputs();
+    modalPantryLotsDraft.splice(Number(rm.dataset.removeLot), 1);
+    renderModalPantryLots();
+  }
+});
+document.getElementById('editPantryForm').addEventListener('submit', e => {
+  e.preventDefault();
+  syncPantryLotsFromInputs();
+  const item = getPantryItemById(document.getElementById('editPantryIdInput').value);
+  if (!item) return;
+
+  const newName = document.getElementById('editPantryNameInput').value.trim();
+  if (!newName) return;
+  const newLocation = document.getElementById('editPantryLocationInput').value;
+  const isStaple = document.getElementById('editPantryIsStapleInput').checked;
+  const defaultRole = document.getElementById('editPantryRoleInput').value;
+  const notes = document.getElementById('editPantryNotesInput').value.trim();
+  const newSwapGroupId = document.getElementById('editPantrySwapGroupInput').value;
+
+  item.name = newName;
+  item.location = newLocation;
+  item.isStaple = isStaple;
+  item.defaultRole = defaultRole;
+  item.notes = notes;
+  item.lots = modalPantryLotsDraft.filter(l => l.qty === null || l.qty > 0);
+
+  // Enforce single swap group membership
+  state.swapGroups.forEach(g => {
+    g.memberIds = g.memberIds.filter(pid => pid !== item.id);
+  });
+  if (newSwapGroupId) {
+    const targetGrp = getSwapGroupById(newSwapGroupId);
+    if (targetGrp && !targetGrp.memberIds.includes(item.id)) {
+      targetGrp.memberIds.push(item.id);
+    }
+  }
+  item.swapGroupId = newSwapGroupId;
+
+  closePantryModal();
+  persist(false);
+  showToast('Pantry item updated');
+});
+
+// Swap group modal events
+document.getElementById('closeSwapGroupModalBtn').addEventListener('click', closeSwapGroupModal);
+document.getElementById('cancelSwapGroupModalBtn').addEventListener('click', closeSwapGroupModal);
+document.getElementById('swapGroupForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = document.getElementById('swapGroupNameInput').value.trim();
+  if (!name) return;
+  const checkedIds = Array.from(document.querySelectorAll('#swapGroupMembersList input[name="swapMember"]:checked'))
+    .map(el => el.value)
+    .filter(pid => getPantryItemById(pid));
+
+  const existingId = document.getElementById('swapGroupIdInput').value;
+  const existing = existingId ? getSwapGroupById(existingId) : null;
+  const groupId = existing ? existing.id : generateId('grp');
+
+  // Remove selected members from any other group (single-group invariant)
+  state.swapGroups.forEach(g => {
+    if (g.id !== groupId) {
+      g.memberIds = g.memberIds.filter(pid => !checkedIds.includes(pid));
+    }
+  });
+
+  if (existing) {
+    existing.name = name;
+    existing.memberIds = checkedIds;
+  } else {
+    state.swapGroups.push({ id: groupId, name, memberIds: checkedIds });
+  }
+
+  // Sync item.swapGroupId
+  state.pantry.forEach(p => {
+    const owner = state.swapGroups.find(g => g.memberIds.includes(p.id));
+    p.swapGroupId = owner ? owner.id : '';
+  });
+
+  closeSwapGroupModal();
+  persist(false);
+  showToast('Swap group saved');
+});
+
+// Importer modal events
+document.getElementById('closeImporterBtn').addEventListener('click', closeImporterModal);
+document.getElementById('importerBody').addEventListener('click', e => {
+  if (e.target.id === 'cancelImporterInputBtn' || e.target.id === 'cancelImporterReviewBtn') {
+    closeImporterModal();
+  } else if (e.target.id === 'parseImporterBtn') {
+    const text = document.getElementById('importerRawTextarea').value;
+    if (!text.trim()) {
+      showToast('Paste at least one grocery item');
+      return;
+    }
+    importerStage = {
+      step: 'review',
+      rawText: text,
+      rows: parseGroceryLinesToReviewRows(text)
+    };
+    renderImporterModal();
+  } else if (e.target.id === 'backToImporterInputBtn') {
+    importerStage.step = 'input';
+    renderImporterModal();
+  } else if (e.target.id === 'commitImporterBtn') {
+    commitImporterRows();
+  } else if (e.target.closest('[data-remove-imp-row]')) {
+    syncImporterRowsFromDom();
+    const idx = Number(e.target.closest('[data-remove-imp-row]').dataset.removeImpRow);
+    importerStage.rows.splice(idx, 1);
+    renderImporterModal();
+  }
+});
+document.getElementById('importerBody').addEventListener('change', e => {
+  if (e.target.dataset.impField === 'action') {
+    syncImporterRowsFromDom();
+    renderImporterModal();
+  }
+});
+
+// Confirm modal events
+document.getElementById('confirmOkBtn').addEventListener('click', () => {
+  const action = pendingConfirmAction;
+  closeConfirm();
+  if (typeof action === 'function') action();
+});
+document.getElementById('confirmCancelBtn').addEventListener('click', closeConfirm);
+
+// Backdrop & Escape closing
+['mealModal', 'recipeModal', 'pantryModal', 'importerModal', 'swapGroupModal', 'confirmModal'].forEach(id => {
+  const modal = document.getElementById(id);
+  modal.addEventListener('click', e => {
+    if (e.target !== modal) return;
+    if (id === 'mealModal') closeMealModal();
+    else if (id === 'recipeModal') closeRecipeModal();
+    else if (id === 'pantryModal') closePantryModal();
+    else if (id === 'importerModal') closeImporterModal();
+    else if (id === 'swapGroupModal') closeSwapGroupModal();
+    else closeConfirm();
+  });
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (!document.getElementById('confirmModal').classList.contains('hidden')) closeConfirm();
+  else if (!document.getElementById('recipeModal').classList.contains('hidden')) closeRecipeModal();
+  else if (!document.getElementById('pantryModal').classList.contains('hidden')) closePantryModal();
+  else if (!document.getElementById('importerModal').classList.contains('hidden')) closeImporterModal();
+  else if (!document.getElementById('swapGroupModal').classList.contains('hidden')) closeSwapGroupModal();
+  else if (!document.getElementById('mealModal').classList.contains('hidden')) closeMealModal();
+});
+
+// Priority Banner actions
+document.getElementById('priorityBanner').addEventListener('click', e => {
+  const btn = e.target.closest('[data-action]');
+  if (!btn) return;
+  const { action, value } = btn.dataset;
+  if (action === 'filter-expiring-item') {
+    expiringFilterItemId = expiringFilterItemId === value ? '' : value;
+    activeTab = 'pool';
+    poolFilter = 'all';
+    render();
+  } else if (action === 'clear-expiring-filter') {
+    expiringFilterItemId = '';
+    render();
+  } else if (action === 'move-to-freezer') {
+    const item = getPantryItemById(value);
+    if (item) {
+      item.location = 'freezer';
+      item.lots.forEach(l => { l.useByDate = ''; });
+      persist();
+      showToast(`Moved ${item.name} to Freezer`);
+    }
+  }
+});
+
+// Main appContent delegated actions
+const appContent = document.getElementById('appContent');
+appContent.addEventListener('click', e => {
+  const target = e.target.closest('[data-action]');
+  if (!target || !appContent.contains(target)) return;
+  const { action, value } = target.dataset;
+
+  switch (action) {
+    case 'select-date':
+      selectedDate = value;
+      render();
+      break;
+    case 'prev-month':
+      viewMonth -= 1;
+      if (viewMonth < 0) { viewMonth = 11; viewYear -= 1; }
+      render();
+      break;
+    case 'next-month':
+      viewMonth += 1;
+      if (viewMonth > 11) { viewMonth = 0; viewYear += 1; }
+      render();
+      break;
+    case 'go-today': {
+      const now = new Date();
+      viewYear = now.getFullYear();
+      viewMonth = now.getMonth();
+      selectedDate = getLocalTodayISO();
+      render();
+      break;
+    }
+    case 'assign-meal':
+      assignMeal(value, selectedDate);
+      break;
+    case 'unassign-meal-date': {
+      const [mealId, date] = value.split('|');
+      unassignMealFromDate(mealId, date);
+      break;
+    }
+    case 'clear-day':
+      delete state.calendarPlan[value];
+      persist();
+      showToast('Day cleared');
+      break;
+    case 'mark-cooked': {
+      const [mealId] = value.split('|');
+      deductStockForCookedMeal(mealId);
+      break;
+    }
+    case 'push-day-missing-to-shop': {
+      const mealIds = state.calendarPlan[value] || [];
+      let added = 0;
+      mealIds.forEach(mid => {
+        const meal = getMealById(mid);
+        if (!meal) return;
+        const ev = evaluateMealCookability(meal);
+        [...ev.missingRequiredRegular, ...ev.missingRequiredStaples].forEach(ing => {
+          const pItem = ing.pantryItemId ? getPantryItemById(ing.pantryItemId) : null;
+          const label = pItem ? pItem.name : parseQuantityAndText(ing.rawText).coreName;
+          if (!state.shoppingList.some(s => s.name.toLowerCase() === label.toLowerCase())) {
+            state.shoppingList.push({ id: generateId('shop'), name: label, pantryItemId: pItem ? pItem.id : '', checked: false });
+            added += 1;
+          }
+        });
+      });
+      persist();
+      showToast(`Added ${added} item(s) to shopping list`);
+      break;
+    }
+    case 'push-planning-to-shop': {
+      let added = 0;
+      state.mealPool.filter(m => m.pool === 'planning').forEach(meal => {
+        const ev = evaluateMealCookability(meal);
+        [...ev.missingRequiredRegular, ...ev.missingRequiredStaples].forEach(ing => {
+          const pItem = ing.pantryItemId ? getPantryItemById(ing.pantryItemId) : null;
+          const label = pItem ? pItem.name : parseQuantityAndText(ing.rawText).coreName;
+          if (!state.shoppingList.some(s => s.name.toLowerCase() === label.toLowerCase())) {
+            state.shoppingList.push({ id: generateId('shop'), name: label, pantryItemId: pItem ? pItem.id : '', checked: false });
+            added += 1;
+          }
+        });
+      });
+      persist();
+      showToast(`Added ${added} item(s) to shopping list`);
+      break;
+    }
+    case 'view-meal':
+      openRecipeModal(value);
+      break;
+    case 'edit-meal':
+      openMealModal(getMealById(value));
+      break;
+    case 'duplicate-meal':
+      duplicateMeal(value);
+      break;
+    case 'mark-meal-cookable':
+      markMealCookable(value);
+      break;
+    case 'delete-meal': {
+      const meal = getMealById(value);
+      if (!meal) break;
+      openConfirm({
+        title: 'Delete this meal?',
+        message: `“${meal.name}” will be removed from your meals and calendar.`,
+        okLabel: 'Delete',
+        onConfirm: () => deleteMeal(value)
+      });
+      break;
+    }
+    case 'pool-filter':
+      poolFilter = value;
+      render();
+      break;
+    case 'tag-filter':
+      tagFilter = tagFilter === value ? '' : value;
+      render();
+      break;
+    case 'pantry-filter':
+      pantryFilter = value;
+      render();
+      break;
+    case 'pantry-loc-filter':
+      pantryLocationFilter = value;
+      render();
+      break;
+    case 'mark-out-of-stock': {
+      const item = getPantryItemById(value);
+      if (item) {
+        item.lots = [];
+        persist(false);
+        showToast(`${item.name} marked out of stock`);
+      }
+      break;
+    }
+    case 'quick-restock': {
+      const item = getPantryItemById(value);
+      if (item) {
+        item.lots = [{ id: generateId('lot'), qty: 1, unit: '', useByDate: '' }];
+        persist();
+        showToast(`Restocked ${item.name}`);
+      }
+      break;
+    }
+    case 'edit-pantry':
+      openPantryModal(getPantryItemById(value));
+      break;
+    case 'delete-pantry': {
+      const item = getPantryItemById(value);
+      if (!item) break;
+      openConfirm({
+        title: 'Delete pantry item?',
+        message: `Permanently delete “${item.name}”? (Use “Out” if you plan to restock it later.)`,
+        okLabel: 'Delete',
+        onConfirm: () => {
+          state.pantry = state.pantry.filter(p => p.id !== value);
+          state.swapGroups.forEach(g => {
+            g.memberIds = g.memberIds.filter(pid => pid !== value);
+          });
+          persist(false);
+          showToast('Pantry item deleted');
+        }
+      });
+      break;
+    }
+    case 'open-importer':
+      openImporterModal();
+      break;
+    case 'open-add-swap-group':
+      openSwapGroupModal(null);
+      break;
+    case 'edit-swap-group':
+      openSwapGroupModal(getSwapGroupById(value));
+      break;
+    case 'delete-swap-group': {
+      const grp = getSwapGroupById(value);
+      if (!grp) break;
+      openConfirm({
+        title: 'Delete swap group?',
+        message: `Delete “${grp.name}”? Pantry items inside it will remain in your pantry.`,
+        okLabel: 'Delete',
+        onConfirm: () => {
+          state.swapGroups = state.swapGroups.filter(g => g.id !== value);
+          state.pantry.forEach(p => { if (p.swapGroupId === value) p.swapGroupId = ''; });
+          persist(false);
+          showToast('Swap group deleted');
+        }
+      });
+      break;
+    }
+    case 'toggle-shop-checked': {
+      const entry = state.shoppingList.find(s => s.id === value);
+      if (entry) {
+        entry.checked = !entry.checked;
+        persist();
+      }
+      break;
+    }
+    case 'remove-shop-item':
+      state.shoppingList = state.shoppingList.filter(s => s.id !== value);
+      persist();
+      break;
+    case 'restock-checked-shop': {
+      const checked = state.shoppingList.filter(s => s.checked);
+      checked.forEach(entry => {
+        const parsed = parseQuantityAndText(entry.name);
+        let pItem = entry.pantryItemId ? getPantryItemById(entry.pantryItemId) : null;
+        if (!pItem) {
+          const norm = normalizeIngredientCore(entry.name);
+          pItem = state.pantry.find(p => isWordBoundaryMatch(norm, normalizeIngredientCore(p.name)));
+        }
+        if (pItem) {
+          pItem.lots.push({ id: generateId('lot'), qty: parsed.qty || 1, unit: parsed.unit || '', useByDate: '' });
+        } else {
+          state.pantry.push({
+            id: generateId('pan'),
+            name: parsed.coreName || entry.name,
+            location: 'pantry',
+            isStaple: false,
+            defaultRole: 'required',
+            swapGroupId: '',
+            notes: '',
+            lots: [{ id: generateId('lot'), qty: parsed.qty || 1, unit: parsed.unit || '', useByDate: '' }]
+          });
+        }
+      });
+      state.shoppingList = state.shoppingList.filter(s => !s.checked);
+      persist();
+      showToast(`Restocked ${checked.length} item(s)`);
+      break;
+    }
+    case 'delete-import-alias':
+      delete state.importAliases[value];
+      persist();
+      showToast('Alias removed');
+      break;
+    case 'export-data':
+      exportData();
+      break;
+    case 'import-data': {
+      const input = document.getElementById('importFileInput');
+      if (input) input.click();
+      break;
+    }
+    case 'reset-data':
+      openConfirm({
+        title: 'Load sample data?',
+        message: 'This replaces your meals, calendar, pantry, and swap groups with the sample set.',
+        okLabel: 'Load samples',
+        onConfirm: () => {
+          state = createDefaultState();
+          persist();
+          showToast('Sample data loaded');
+        }
+      });
+      break;
+    case 'clear-data':
+      openConfirm({
+        title: 'Clear everything?',
+        message: 'All meals, calendar plans, pantry items, and swap groups will be permanently deleted.',
+        okLabel: 'Clear all',
+        onConfirm: () => {
+          state = {
+            schemaVersion: CURRENT_SCHEMA_VERSION,
+            mealPool: [],
+            calendarPlan: {},
+            pantry: [],
+            swapGroups: [],
+            shoppingList: [],
+            importAliases: {}
+          };
+          persist();
+          showToast('All data cleared');
+        }
+      });
+      break;
+  }
+});
+
+appContent.addEventListener('change', e => {
+  if (e.target.id === 'importFileInput' && e.target.files && e.target.files[0]) {
+    importDataFromFile(e.target.files[0]);
+    e.target.value = '';
+    return;
+  }
+  const poolSelect = e.target.closest('[data-action="change-meal-pool"]');
+  if (poolSelect) {
+    const meal = getMealById(poolSelect.dataset.mealId);
+    if (!meal) return;
+    const nextPool = poolSelect.value;
+    if (nextPool === 'active' && !evaluateMealCookability(meal).cookable) {
+      showToast('Cannot move to Active until all required ingredients are in stock');
+      render();
+      return;
+    }
+    meal.pool = nextPool;
+    persist();
+    showToast(`Moved to ${nextPool}`);
+  }
+});
+
+appContent.addEventListener('submit', e => {
+  if (e.target.id === 'pantryForm') {
+    e.preventDefault();
+    const nameInput = document.getElementById('pantryNameInput');
+    const name = nameInput.value.trim();
+    if (!name) return;
+    const location = document.getElementById('pantryLocationInput').value;
+    const rawQty = document.getElementById('pantryQtyInput').value.trim();
+    const useByDate = document.getElementById('pantryDateInput').value;
+    const parsedQty = rawQty ? parseQuantityAndText(rawQty) : { qty: null, unit: '' };
+
+    // If an out-of-stock item with same name exists, add lot to it instead of duplicating
+    const existing = state.pantry.find(p => p.name.toLowerCase() === name.toLowerCase());
+    if (existing) {
+      existing.location = location;
+      existing.lots.push({
+        id: generateId('lot'),
+        qty: parsedQty.qty,
+        unit: parsedQty.unit || (rawQty && parsedQty.qty === null ? rawQty : ''),
+        useByDate
+      });
+      persist();
+      showToast(`Added lot to ${existing.name}`);
+    } else {
+      state.pantry.push({
+        id: generateId('pan'),
+        name,
+        location,
+        isStaple: location === 'spice_rack',
+        defaultRole: location === 'spice_rack' ? 'optional' : 'required',
+        swapGroupId: '',
+        notes: '',
+        lots: [{
+          id: generateId('lot'),
+          qty: parsedQty.qty,
+          unit: parsedQty.unit || (rawQty && parsedQty.qty === null ? rawQty : ''),
+          useByDate
+        }]
+      });
+      persist();
+      showToast(`${name} added to pantry`);
+    }
+    return;
+  }
+
+  if (e.target.id === 'addShopItemForm') {
+    e.preventDefault();
+    const input = document.getElementById('newShopItemInput');
+    const text = input.value.trim();
+    if (!text) return;
+    state.shoppingList.push({ id: generateId('shop'), name: text, pantryItemId: '', checked: false });
+    persist();
+    showToast('Added to shopping list');
+  }
+});
+
+// ---------- Init ----------
+enforceActivePoolCookability(true);
+render();
+</script>
+<script>
+if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
